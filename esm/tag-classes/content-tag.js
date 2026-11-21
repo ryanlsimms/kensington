@@ -1,5 +1,7 @@
+import { isNameOnlyAttribute } from '../attributes.js';
 import attributesArrayFromObject from '../lib/attributes-array-from-object.js';
 import attributesStringFromObject from '../lib/attributes-string-from-object.js';
+import { normalizeBooleanAttribute } from '../lib/boolean-attributes.js';
 import he from '../lib/he.js';
 import indent from '../lib/indent.js';
 import showInvalid from '../lib/show-invalid.js';
@@ -109,7 +111,7 @@ export default class ContentTag {
     this.attributes = options.attributes;
     this.prop = options.attributes?.prop ?? null;
     this.additionalGlobalAttributes = options.additionalGlobalAttributes ?? {};
-    this.allowedAttributeMap = options.allowedAttributeMap ?? new Map(); // empty Map fallback: all non-namespace attrs fail has(), so custom tags with no spec reject everything except namespaces
+    this.allowedAttributeMap = options.allowedAttributeMap ?? new Map();
     this.contentIsLiteral = options.contentIsLiteral;
     this.indentationLevel = options.indentationLevel ?? 2;
     this.namespaces = options.namespaces;
@@ -181,12 +183,16 @@ export default class ContentTag {
   }
 
   validate() {
-    const unallowedAttributes = Object.keys(this.attributes).filter(attr => !this.attributeIsValid(attr));
+    this.validateAttributes(Object.entries(this.attributes));
+  }
+
+  validateAttributes(attributes) {
+    const unallowedAttributes = attributes.map(([attr]) => attr).filter(attr => !this.attributeIsValid(attr));
     if (unallowedAttributes.length) {
       showInvalid(`attribute(s): ${unallowedAttributes.join(', ')} not allowed for ${this.tagName}`, this.validationLevel, this.logger);
     }
 
-    const invalidAttributeValues = Object.entries(this.attributes).filter(([attr, value]) => {
+    const invalidAttributeValues = attributes.filter(([attr, value]) => {
       return !unallowedAttributes.includes(attr) && !this.attributeValueIsValid(attr, value); // skip value check for already-flagged attrs to avoid double-reporting
     });
     if (invalidAttributeValues.length) {
@@ -217,19 +223,17 @@ export default class ContentTag {
   }
 
   attributeIsValid(attr) {
-    if (attr === 'on' || attr === 'prop') { return true; }
+    if (attr === 'aria' || attr === 'on' || attr === 'prop') { return true; }
+    const kebab = camelToKebab(attr);
     return this.allowedAttributeMap.has(attr) ||
-      this.allowedAttributeMap.has(camelToKebab(attr)) ||
+      this.allowedAttributeMap.has(kebab) ||
+      isNameOnlyAttribute(kebab) ||
       this.isValidNamespaceAttribute(attr) ||
-      camelToKebab(attr) in this.additionalGlobalAttributes;
+      Object.hasOwn(this.additionalGlobalAttributes, kebab);
   }
 
   attributeValueIsValid(attr, value) {
-    if (attr === 'on') {
-      if (value === null || value === undefined) { return true; }
-      return typeof value === 'object' && !Array.isArray(value);
-    }
-    if (attr === 'prop') {
+    if (attr === 'aria' || attr === 'on' || attr === 'prop') {
       if (value === null || value === undefined) { return true; }
       return typeof value === 'object' && !Array.isArray(value);
     }
@@ -243,7 +247,7 @@ export default class ContentTag {
       return false;
     }
     if (this.isValidNamespaceAttribute(attr)) {
-      return true; // namespace attrs (data-*, aria-*) have no type spec in the map. Any value is accepted
+      return true; // Open prefixes have no value validator.
     }
     if (attr === 'id' && typeof value === 'string' && /^\d/.test(value)) {
       return false;
@@ -269,7 +273,10 @@ export default class ContentTag {
     const type = this.allowedAttributeMap.get(attr)
       ?? this.allowedAttributeMap.get(kebab)
       ?? this.additionalGlobalAttributes[kebab];
-    return this.validateAttributeByType(type, value);
+    if (type === undefined && isNameOnlyAttribute(kebab)) { return true; }
+    const normalized = normalizeBooleanAttribute(kebab, value);
+    return this.validateAttributeByType(type, value)
+      || (normalized !== value && this.validateAttributeByType(type, normalized));
   }
 
   validateAttributeByType(type, value) {
@@ -329,19 +336,29 @@ export default class ContentTag {
     return !LINE_BREAK_TEST_REGEX.test(content);
   }
 
+  attributeOptions(encode) {
+    return {
+      attrsSet: this.allowedAttributeMap,
+      encode,
+      onAriaAttribute: this.validationLevel === 'off'
+        ? undefined
+        : (name, value) => this.validateAttributes([[name, value]]),
+    };
+  }
+
   attributeString() {
     const onFunction = this.validationLevel === 'off'
       ? undefined
       : attrName => showInvalid(`function value for attribute \`${attrName}\` is not supported in toString()`, this.validationLevel, this.logger);
     const attrString = attributesStringFromObject(
       this.attributes,
-      { attrsSet: this.allowedAttributeMap, encode: true, onFunction },
+      { ...this.attributeOptions(true), onFunction },
     );
     return attrString ? ` ${attrString}` : '';
   }
 
   attributeArray() {
-    return attributesArrayFromObject(this.attributes, { attrsSet: this.allowedAttributeMap, encode: false }); // encode: false — setAttribute handles its own encoding. encode: true is only needed for toString()
+    return attributesArrayFromObject(this.attributes, this.attributeOptions(false)); // encode: false — setAttribute handles its own encoding. encode: true is only needed for toString()
   }
 
   toString() {

@@ -22,6 +22,9 @@ import type {
   svgXLinkAttributes,
 } from 'kensington/attributes';
 
+const ariaTypes = new Kensington();
+ariaTypes.button({ ariaPressed: false, 'aria-checked': null, aria: { expanded: true }, draggable: true, translate: false });
+
 // ─── module augmentation ────────────────────────────────────────────────────
 
 declare module 'kensington' {

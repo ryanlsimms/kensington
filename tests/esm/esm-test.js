@@ -922,6 +922,76 @@ describe('prop key', () => {
   });
 });
 
+describe('ARIA attributes and boolean tokens', () => {
+  it('recognizes the WAI-ARIA 1.2 list on HTML, SVG, MathML, and custom tags', () => {
+    const ariaData = new URL('../../generate/fetched-data/aria.json', import.meta.url);
+    const specs = JSON.parse(fs.readFileSync(ariaData, 'utf8'));
+    const tt = new Kensington({ validationLevel: 'error' });
+    const custom = tt.createCustomTag('my-button', { kind: String });
+    assert.strictEqual(specs.length, 48);
+    assert.strictEqual(new Set(specs.map(({ attribute }) => attribute)).size, specs.length);
+    for (const { attribute } of specs) {
+      for (const create of [tt.button, tt.circle, tt.mfrac, custom]) {
+        assert.match(create({ [attribute]: 'value' }).toString(), new RegExp(`${attribute}="value"`));
+      }
+    }
+  });
+
+  it('validates both direct and expanded names', () => {
+    const tt = new Kensington({ validationLevel: 'error' });
+    assert.throws(() => tt.button({ ariaLabl: 'Close' }), /ariaLabl/);
+    assert.throws(() => tt.button({ 'aria-labl': 'Close' }), /aria-labl/);
+    assert.throws(() => tt.button({ aria: { label: { extra: 'Close' } } }).toString(), /aria-label-extra/);
+    assert.throws(() => tt.button({ aria: { on: 'Close' } }).attributeArray(), /aria-on/);
+  });
+
+  it('supports individual and prefix extensions and checks explicit validators', () => {
+    const tt = new Kensington({
+      validationLevel: 'error',
+      additionalGlobalAttributes: { ariaDescription: String, ariaPressed: ['false'] },
+    });
+    const expected = '<button aria-description="Help" aria-pressed="false"></button>';
+    assert.strictEqual(tt.button({ ariaDescription: 'Help', ariaPressed: false }).toString(), expected);
+    assert.strictEqual(tt.button({ aria: { description: 'Help', pressed: false } }).toString(), expected);
+    assert.throws(() => tt.button({ ariaPressed: true }), /ariaPressed/);
+    assert.throws(() => tt.button({ aria: { pressed: true } }).toString(), /aria-pressed/);
+
+    const open = new Kensington({ validationLevel: 'error', additionalNamespaces: 'aria' });
+    assert.strictEqual(
+      open.button({ aria: { description: 'Help' } }).toString(),
+      '<button aria-description="Help"></button>',
+    );
+  });
+
+  it('warns on unknown names and omits validation when disabled', () => {
+    const messages = [];
+    const tt = new Kensington({ validationLevel: 'warn', logger: message => messages.push(message) });
+    const options = { ariaLabl: 'Close', aria: { descriptionby: 'hint' } };
+    const expected = '<button aria-labl="Close" aria-descriptionby="hint"></button>';
+    assert.strictEqual(tt.button(options).toString(), expected);
+    assert.strictEqual(t.button(options).toString(), expected);
+    assert.strictEqual(messages.filter(message => message.includes('not allowed')).length, 2);
+  });
+
+  it('ships the ARIA name table only in the full build', () => {
+    const full = fs.readFileSync(new URL('../../dist/kensington.min.js', import.meta.url), 'utf8');
+    const slim = fs.readFileSync(new URL('../../dist/kensington.slim.min.js', import.meta.url), 'utf8');
+    assert.match(full, /aria-activedescendant/);
+    assert.doesNotMatch(slim, /aria-activedescendant/);
+  });
+
+  it('serializes boolean tokens with validation enabled', () => {
+    const tt = new Kensington({ validationLevel: 'error' });
+    const input = tt.input({
+      ariaChecked: true, aria: { pressed: false }, draggable: true, translate: false, checked: true,
+    });
+    assert.strictEqual(
+      input.toString(),
+      '<input aria-checked="true" aria-pressed="false" draggable="true" translate="no" checked>',
+    );
+  });
+});
+
 // ─── namespaces ────────────────────────────────────────────────────────────
 
 describe('namespaces', () => {
@@ -1493,7 +1563,7 @@ describe('slim build', () => {
     });
     it('accepts additionalNamespaces', () => {
       const k = new SlimKensington({ additionalNamespaces: ['hx'] });
-      assert.deepStrictEqual(k.namespaces, ['data', 'aria', 'hx']);
+      assert.deepStrictEqual(k.namespaces, ['data', 'hx']);
     });
   });
 

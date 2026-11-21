@@ -67,6 +67,21 @@ export function registerTests(bundle) {
     await expect(page.locator('input')).not.toHaveAttribute('required');
   });
 
+  test('serializes ARIA and enumerated HTML boolean tokens', async ({ page }) => {
+    const markup = await page.evaluate(async src => {
+      const { t } = await import(src);
+      const button = t.button({ ariaChecked: true, aria: { pressed: false }, draggable: true, translate: false });
+      document.body.append(button.toElement());
+      return button.toString();
+    }, bundle);
+    const button = page.locator('button');
+    await expect(button).toHaveAttribute('aria-checked', 'true');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(button).toHaveAttribute('draggable', 'true');
+    await expect(button).toHaveAttribute('translate', 'no');
+    expect(markup).toBe('<button aria-checked="true" aria-pressed="false" draggable="true" translate="no"></button>');
+  });
+
   test('class as array joins values with a space', async ({ page }) => {
     await page.evaluate(async src => {
       const { t } = await import(src);

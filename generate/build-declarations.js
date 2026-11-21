@@ -171,7 +171,7 @@ ${brandedElements.map(el => `export class ${el.pascalTag}Tag extends ${el.return
 
 /**
  * Extend this interface via module augmentation to allow additional attribute namespaces.
- * \`data-*\` and \`aria-*\` are always allowed without augmentation.
+ * ARIA names are checked at runtime against WAI-ARIA 1.2 and configured extensions.
  *
  * @example
  * declare module 'kensington' {
@@ -182,7 +182,8 @@ ${brandedElements.map(el => `export class ${el.pascalTag}Tag extends ${el.return
  * // t.div({ hxBoost: 'true' }) is now valid
  */
 export interface NameSpaceAttributes {
-  [key: \`\${"data" | "aria"}\${string}\`]: string | object
+  [key: \`data\${string}\`]: string | object;
+  [key: \`aria\${string}\`]: string | object | boolean | null | undefined;
 }
 
 type ElementInterface<Tag extends string> =
@@ -283,6 +284,7 @@ type KebabCase<S extends string> = S extends \`\${infer H}\${infer T}\` ? H exte
  * - camelCase keys convert to kebab-case: \`{ dataBsToggle: 'x' }\` → \`data-bs-toggle="x"\`
  * - nested objects flatten to kebab-case: \`{ data: { id: '1' } }\` → \`data-id="1"\`
  * - boolean attributes: \`{ checked: true }\` → \`checked\`. \`{ checked: false }\` → omitted
+ * - Boolean ARIA states and supported HTML enumerated attributes use explicit tokens.
  * - \`class\` accepts a string or string array: \`{ class: ['a', 'b'] }\` → \`class="a b"\`
  *
  * @example

@@ -75,7 +75,7 @@ export default class Kensington {
       this.additionalGlobalAttributes[camelToKebab(k)] = v;
     }
     this.indentationLevel = indentationLevel;
-    this.namespaces = ['data', 'aria'].concat(additionalNamespaces);
+    this.namespaces = ['data'].concat(additionalNamespaces);
     this.validationLevel = validationLevel;
     this.logger = logger;
   }

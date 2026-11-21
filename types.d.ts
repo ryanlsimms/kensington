@@ -79,7 +79,7 @@ export class UlTag extends ContentTag { private readonly _k: 'ul' }
 
 /**
  * Extend this interface via module augmentation to allow additional attribute namespaces.
- * `data-*` and `aria-*` are always allowed without augmentation.
+ * ARIA names are checked at runtime against WAI-ARIA 1.2 and configured extensions.
  *
  * @example
  * declare module 'kensington' {
@@ -90,7 +90,8 @@ export class UlTag extends ContentTag { private readonly _k: 'ul' }
  * // t.div({ hxBoost: 'true' }) is now valid
  */
 export interface NameSpaceAttributes {
-  [key: `${"data" | "aria"}${string}`]: string | object
+  [key: `data${string}`]: string | object;
+  [key: `aria${string}`]: string | object | boolean | null | undefined;
 }
 
 type ElementInterface<Tag extends string> =
@@ -111,9 +112,9 @@ export type GlobalAttributes = {
   autocorrect?: "on" | "off";
   autofocus?: boolean;
   class?: string | string[];
-  contenteditable?: "true" | "false" | "plaintext-only";
+  contenteditable?: "true" | "false" | "plaintext-only" | boolean | null | undefined;
   dir?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
-  draggable?: "true" | "false";
+  draggable?: "true" | "false" | boolean | null | undefined;
   enterkeyhint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
   headingoffset?: number | `${number}`;
   headingreset?: boolean;
@@ -132,12 +133,12 @@ export type GlobalAttributes = {
   popover?: "auto" | "manual" | "hint";
   role?: string;
   slot?: string;
-  spellcheck?: "true" | "false";
+  spellcheck?: "true" | "false" | boolean | null | undefined;
   style?: string | (csstype.Properties<string | number> & csstype.PropertiesHyphen<string | number>);
   tabindex?: number | `${number}`;
   title?: string;
-  translate?: "yes" | "no";
-  writingsuggestions?: "true" | "false";
+  translate?: "yes" | "no" | boolean | null | undefined;
+  writingsuggestions?: "true" | "false" | boolean | null | undefined;
 }
 
 export type GlobalEvents = {
@@ -2011,6 +2012,7 @@ type KebabCase<S extends string> = S extends `${infer H}${infer T}` ? H extends 
  * - camelCase keys convert to kebab-case: `{ dataBsToggle: 'x' }` → `data-bs-toggle="x"`
  * - nested objects flatten to kebab-case: `{ data: { id: '1' } }` → `data-id="1"`
  * - boolean attributes: `{ checked: true }` → `checked`. `{ checked: false }` → omitted
+ * - Boolean ARIA states and supported HTML enumerated attributes use explicit tokens.
  * - `class` accepts a string or string array: `{ class: ['a', 'b'] }` → `class="a b"`
  *
  * @example

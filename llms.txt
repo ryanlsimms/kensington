@@ -51,9 +51,10 @@ t.meta({ charset: 'utf-8' });
 - **Boolean attributes**: `{ checked: true }` → `checked`; `{ checked: false }` → attribute omitted entirely
 - **class as array**: `{ class: ['foo', 'bar'] }` → `class="foo bar"`
 - **style as object**: `{ style: { backgroundColor: 'red', zIndex: 2 } }` → `style="background-color: red; z-index: 2"`. camelCase and kebab-case keys are both accepted. Values of `undefined` or empty string are silently omitted. Other non-string/number values are flagged when validation is enabled. In TypeScript, the style object is typed with `csstype.Properties` and `csstype.PropertiesHyphen`, providing autocomplete for both camelCase and kebab-case CSS property names.
-- **Always allowed**: `data-*`, `aria-*`, and all [global HTML attributes](https://html.spec.whatwg.org/multipage/dom.html#global-attributes)
+- **Always allowed**: `data-*` and all [global HTML attributes](https://html.spec.whatwg.org/multipage/dom.html#global-attributes)
 - **SVG presentation attributes**: properties designated as presentation attributes by the SVG spec are accepted. Types are derived from `@webref/css` syntax — numeric properties yield `number | string`, keyword-only properties yield a union of string literals.
-- **Attribute validation** is checked against the HTML/SVG/MathML spec at `'warn'` or `'error'` level
+- **Attribute validation** uses HTML, SVG, MathML, and WAI-ARIA 1.2 names at `'warn'` or `'error'`. Use `additionalGlobalAttributes` for individual newer names or `additionalNamespaces: 'aria'` to allow the entire prefix.
+- **ARIA shorthand** accepts objects such as `{ aria: { pressed: false } }`, which renders `aria-pressed="false"`. Boolean HTML tokens also serialize explicitly, for example `{ translate: false }` renders `translate="no"`.
 - **Shared HTML/SVG names**: `a`, `script`, `style`, and `title` select HTML or SVG when rendered inside a tree. Their TypeScript and runtime attribute validation intentionally accept the union of both vocabularies because a standalone tag object has no parent context when it is constructed.
 
 ## Content rules

@@ -189,7 +189,7 @@ t.meta({ charset: 'utf-8' });</code></pre>
       <li><strong>Boolean attributes:</strong> <code>{ checked: true }</code> &rarr; <code>checked</code>; <code>{ checked: false }</code> &rarr; attribute omitted</li>
       <li><strong>class as array:</strong> <code>{ class: ['foo', 'bar'] }</code> &rarr; <code>class="foo bar"</code></li>
       <li><strong>style as object:</strong> <code>{ style: { backgroundColor: 'red', zIndex: 2 } }</code> &rarr; <code>style="background-color: red; z-index: 2"</code>. camelCase keys convert to kebab-case. <code>null</code>, <code>undefined</code>, and <code>false</code> values are silently omitted. In TypeScript, the style object is typed with <a href="https://www.npmjs.com/package/csstype">csstype</a> for autocomplete on property names and values.</li>
-      <li><strong>Always allowed:</strong> <code>data-*</code>, <code>aria-*</code>, and all <a href="https://html.spec.whatwg.org/multipage/dom.html#global-attributes">global HTML attributes</a></li>
+      <li><strong>Always allowed:</strong> <code>data-*</code> and all <a href="https://html.spec.whatwg.org/multipage/dom.html#global-attributes">global HTML attributes</a></li>
       <li><strong>on key:</strong> <code>{ on: { myCustomEvent: handler } }</code> wires event listeners via <code>addEventListener</code> with event names passed verbatim. Use this for custom and camelCase event names that <code>on*</code> attributes cannot express. Silently ignored in <code>.toString()</code>.</li>
       <li><strong>prop key:</strong> <code>{ prop: { value: 'hello' } }</code> assigns directly to DOM properties (<code>el.value = ...</code>) instead of using <code>setAttribute</code>. Silently ignored in <code>.toString()</code>. See <a href="#dom-properties">DOM properties</a>.</li>
     </ul>
@@ -516,7 +516,8 @@ t.svg({ xmlns: 'http://www.w3.org/2000/svg', 'xmlns:xlink': 'http://www.w3.org/1
     </table>
 
     <ul>
-      <li><strong>Attribute names:</strong> checked against the HTML/SVG/MathML spec. <code>data-*</code>, <code>aria-*</code>, <code>additionalNamespaces</code>, and <code>additionalGlobalAttributes</code> are always allowed.</li>
+      <li><strong>Attribute names:</strong> checked against HTML, SVG, MathML, and WAI-ARIA 1.2. Use <code>additionalGlobalAttributes</code> to allow individual newer names, or <code>additionalNamespaces: 'aria'</code> to allow the entire prefix.</li>
+      <li><strong>ARIA shorthand:</strong> <code>{ aria: { pressed: false } }</code> renders <code>aria-pressed="false"</code>. Boolean HTML tokens also render explicitly. For example, <code>{ translate: false }</code> renders <code>translate="no"</code>.</li>
       <li><strong>Attribute values:</strong> checked against allowed types/literals (e.g. <code>type</code> on <code>input</code> only accepts known values; <code>id</code> must not start with a digit).</li>
       <li><strong>Style object values:</strong> non-string/number values (other than <code>undefined</code>) are flagged.</li>
       <li><strong>Namespaces:</strong> unsupported HTML/SVG/MathML crossings are reported when the tree is rendered. If rendering continues, non-contextual methods retain their intrinsic namespace. String/live-DOM parity applies to valid namespace trees, not browser repairs of malformed foreign content.</li>

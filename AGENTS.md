@@ -62,7 +62,7 @@ The first argument to any tag method is a plain object. It accepts HTML attribut
 - Boolean: `{ checked: true }` → `checked`; `{ checked: false }` → attribute omitted
 - `class` accepts a string or array: `{ class: ['a', 'b'] }` → `class="a b"`
 - `style` accepts an object: `{ style: { backgroundColor: 'red' } }` → `style="background-color: red"`. Keys can be camelCase or kebab-case. Values of `null`, `undefined`, `false`, or `''` are silently omitted.
-- `data-*` and `aria-*` are always allowed without configuration
+- `data-*` is always allowed. Use a WAI-ARIA 1.2 attribute directly or write `{ aria: { pressed: false } }` to render `aria-pressed="false"`. With validation enabled, use `additionalGlobalAttributes` for individual newer names or `additionalNamespaces: 'aria'` to allow the entire prefix.
 - Standard event handler attributes (`onclick`, `oninput`, etc.) accept a string or function. Functions are wired via `addEventListener` in `toElement()`.
 - `on` key for custom event listeners — pass a plain object mapping event names verbatim to functions: `{ on: { bricksSelectorChange: handler } }`. Names are passed directly to `addEventListener` with no transformation. Silently ignored in `.toString()`.
 

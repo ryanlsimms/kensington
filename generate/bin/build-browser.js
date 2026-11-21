@@ -18,7 +18,7 @@ const camelCaseNames = JSON.stringify([...new Set(
 
 // The slim bundle swaps two source files inside rollup:
 // - esm/kensington.js (huge generated class) -> esm/kensington-slim.js (small Proxy class)
-// - esm/attributes.js (per-tag spec maps) -> a stub exporting __slim__ and camelCaseNames
+// - esm/attributes.js (per-tag spec maps) -> a stub with naming metadata and no attribute validation
 // Together these eliminate the bulk of the full bundle for slim consumers.
 const slimPlugin = {
   name: 'slim-build',
@@ -29,7 +29,7 @@ const slimPlugin = {
   },
   load(id) {
     if (id === '\0slim-attributes') {
-      return `export const __slim__ = true;\nexport const camelCaseNames = new Set(${camelCaseNames});`;
+      return `export const __slim__ = true;\nexport const camelCaseNames = new Set(${camelCaseNames});\nexport function isNameOnlyAttribute() { return false; }`;
     }
     return null;
   },

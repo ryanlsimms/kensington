@@ -1,13 +1,13 @@
+import { normalizeBooleanAttribute } from './boolean-attributes.js';
 import he from './he.js';
 import { styleObjectToCss } from './style-utils.js';
 import { getAttrName } from './text-utils.js';
 
 export default function attributesArrayFromObject(obj, options = {}) {
-  const { encode, prefix = '' } = options;
+  const { encode, onAriaAttribute, prefix = '' } = options;
+  const inAria = prefix === 'aria' || prefix.startsWith('aria-');
   const attrsSet = options.attrsSet ?? new Map();
-  // `seen` is only needed when an attribute value is a nested plain object (the data:/aria:
-  // namespace expansion path). Most attributes are primitives, so defer the WeakSet
-  // allocation until we actually encounter a recursable value.
+  // Defer the WeakSet allocation until an attribute value needs shorthand expansion.
   let seen = options.seen;
   const result = [];
 
@@ -15,7 +15,7 @@ export default function attributesArrayFromObject(obj, options = {}) {
     if (!attr.trim()) {
       continue;
     }
-    if (attr === 'on' || attr === 'prop') {
+    if (!inAria && (attr === 'on' || attr === 'prop')) {
       continue;
     }
     let val;
@@ -24,24 +24,27 @@ export default function attributesArrayFromObject(obj, options = {}) {
     } catch {
       continue;
     }
+    const attrName = getAttrName(attr, prefix, attrsSet);
+    if (inAria && (val === null || typeof val !== 'object' || Array.isArray(val))) {
+      onAriaAttribute?.(attrName, val);
+    }
+    val = normalizeBooleanAttribute(attrName, val);
     if (val === false || val === null || val === undefined
       || (typeof val === 'number' && !isFinite(val))) { // NaN/Infinity treated as absent, same as false/null
       continue;
     }
-    const attrName = getAttrName(attr, prefix, attrsSet);
-
     if (val === true) {
       result.push([attrName, '']); // empty string signals the string builder to emit a bare attribute name (e.g. disabled, checked)
       continue;
     }
-    if (attr === 'style' && val !== null && typeof val === 'object' && !Array.isArray(val)) { // !Array.isArray: typeof [] === 'object'
+    if (!inAria && attr === 'style' && val !== null && typeof val === 'object' && !Array.isArray(val)) { // !Array.isArray: typeof [] === 'object'
       const css = styleObjectToCss(val);
       if (css) {
         result.push([attrName, css]);
       }
       continue;
     }
-    if (attr === 'class' && Array.isArray(val)) {
+    if (!inAria && attr === 'class' && Array.isArray(val)) {
       const classes = val
         .filter(v => (typeof v === 'string' && v !== '') || (typeof v === 'number' && isFinite(v)))
         .join(' ');
@@ -53,7 +56,7 @@ export default function attributesArrayFromObject(obj, options = {}) {
     if (Array.isArray(val)) {
       continue; // non-class arrays have no meaningful attribute serialization
     }
-    if (attr === 'class' && val !== null && typeof val === 'object') {
+    if (!inAria && attr === 'class' && val !== null && typeof val === 'object') {
       continue; // plain objects are not valid class values. No toString fallback
     }
     if (val !== null && typeof val === 'object') {
@@ -62,7 +65,7 @@ export default function attributesArrayFromObject(obj, options = {}) {
         continue;
       }
       seen.add(val);
-      result.push(...attributesArrayFromObject(val, { attrsSet, encode, prefix: attrName, seen }));
+      result.push(...attributesArrayFromObject(val, { attrsSet, encode, onAriaAttribute, prefix: attrName, seen }));
       seen.delete(val); // delete after recursing so the same object can appear under sibling keys
       continue;
     }
