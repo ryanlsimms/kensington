@@ -60,6 +60,13 @@ function stopOne(element, entry) {
   stop();
 }
 
+function visitShadow(node, fn, walk) {
+  const root = state.shadowRoots?.get(node);
+  if (root) {
+    for (const child of root.childNodes) { walk(child, fn); }
+  }
+}
+
 // Walks the subtree rooted at `node` (including `node` itself) and invokes `fn(el, entry)`
 // for every tracked element or comment found. When `node` is a persist root, descendant
 // non-element nodes are skipped so that the comment-anchor entries owned by LiteralTag and
@@ -69,11 +76,13 @@ function visit(node, fn) {
   if (own !== undefined) { fn(node, own); }
   if (node.nodeType !== 1) { return; }
   const skipComments = own?.persist === true;
-  const walker = document.createTreeWalker(node, SHOW_ELEMENT_AND_COMMENT);
+  visitShadow(node, fn, visit);
+  const walker = node.ownerDocument.createTreeWalker(node, SHOW_ELEMENT_AND_COMMENT);
   for (let el = walker.nextNode(); el !== null; el = walker.nextNode()) {
     if (skipComments && el.nodeType !== 1) { continue; }
     const entry = state.entries.get(el);
     if (entry !== undefined) { fn(el, entry); }
+    visitShadow(el, fn, visit);
   }
 }
 
@@ -111,11 +120,15 @@ function stopCollected(stops) {
   for (const stop of callbacks) { stop(); }
 }
 
-export function stopRemoved(node) {
-  const stops = [];
+function collectRemoved(node, stops) {
   const collect = (element, entry) => collectStop(stops, element, entry);
   visit(node, collect);
   visitTemplateContents(node, collect);
+}
+
+export function stopRemoved(node) {
+  const stops = [];
+  collectRemoved(node, stops);
   stopCollected(stops);
 }
 
@@ -128,11 +141,12 @@ export function stopRangeBetween(firstNode, endAnchor) {
   if (parent === null) { return; }
   const stops = [];
   const collect = (element, entry) => collectStop(stops, element, entry);
-  const walker = document.createTreeWalker(parent, SHOW_ELEMENT_AND_COMMENT);
+  const walker = (parent.ownerDocument ?? document).createTreeWalker(parent, SHOW_ELEMENT_AND_COMMENT);
   walker.currentNode = firstNode;
   for (let node = firstNode; node !== null && node !== endAnchor; node = walker.nextNode()) {
     const entry = state.entries.get(node);
     if (entry !== undefined) { collect(node, entry); }
+    visitShadow(node, collect, visit);
     if (node.nodeType === 1 && node.localName === 'template') {
       visitTemplateContents(node, collect);
     }
@@ -144,6 +158,15 @@ function fireConnected(node) {
   visit(node, (_, entry) => {
     if (entry.connect !== undefined) { entry.connect(); }
   });
+}
+
+function observeRoot(root) {
+  // An older bundle may have initialized the shared tracker first.
+  state.observedRoots ??= new WeakSet();
+  const { observedRoots } = state;
+  if (observedRoots.has(root)) { return; }
+  observedRoots.add(root);
+  state.observer.observe(root, { childList: true, subtree: true });
 }
 
 function buildObserver() {
@@ -159,7 +182,52 @@ function buildObserver() {
       }
     }
   });
-  state.observer.observe(document.documentElement, { childList: true, subtree: true });
+  observeRoot(document);
+}
+
+// A pending custom element can be inserted into a shadow tree or another document.
+export function observeDomRoot(element) {
+  buildObserver();
+  for (let root = element.getRootNode(); root.host; root = root.host.getRootNode()) {
+    (state.shadowRoots ??= new WeakMap()).set(root.host, root);
+    observeRoot(root);
+  }
+  if (element.ownerDocument.defaultView) { observeRoot(element.ownerDocument); }
+}
+
+export function hasLostBrowsingContext(element) {
+  const doc = element.ownerDocument;
+  // An unobserved iframe can disappear after upgrading a pending element. A
+  // windowless staging document can also contain elements that were already defined.
+  if (doc.defaultView !== null) { return false; }
+  if (state.discardedDocuments?.has(doc) || state.observedRoots?.has(doc)) { return true; }
+  for (let node = element; node; node = node.parentNode ?? node.host) {
+    const pendingUpgrade = state.entries.get(node)?.pendingUpgrade;
+    if (typeof pendingUpgrade === 'function' && pendingUpgrade()) { return true; }
+  }
+  return false;
+}
+
+export function stopLostBrowsingContext(element) {
+  const doc = element.ownerDocument;
+  state.discardedDocuments ??= new WeakSet();
+  const discarded = state.discardedDocuments;
+  const stops = [];
+  if (!discarded.has(doc)) {
+    discarded.add(doc);
+    if (doc.documentElement) { collectRemoved(doc.documentElement, stops); }
+  }
+  // The triggering element may already have left the discarded document's tree.
+  collectRemoved(element, stops);
+  stopCollected(stops);
+}
+
+export function isConnectedToDom(element) {
+  return element.isConnected && !hasLostBrowsingContext(element);
+}
+
+export function connectTracked(element) {
+  state.entries.get(element)?.connect?.();
 }
 
 export function trackForStop(element, stop, devIds = []) {
@@ -169,11 +237,22 @@ export function trackForStop(element, stop, devIds = []) {
   if (devIds.length > 0) { entry.bindingDevIds = devIds; }
 }
 
-export function trackForConnect(element, fn, persist = false) {
+export function untrackForStop(element, stop) {
+  const entry = state.entries.get(element);
+  if (entry?.stop === stop) { clearStop(entry, element); }
+}
+
+export function trackForConnect(element, fn, persist = false, pendingUpgrade) {
   buildObserver();
   const entry = getOrCreate(element);
   entry.connect = fn;
   entry.persist = persist;
+  if (pendingUpgrade) { entry.pendingUpgrade = pendingUpgrade; }
+}
+
+export function clearPendingUpgrade(element) {
+  const entry = state.entries.get(element);
+  if (entry?.pendingUpgrade) { delete entry.pendingUpgrade; }
 }
 
 export function addOnStop(element, fn) {

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tag-specific DOM return types and spec-derived HTML element type fallbacks.
 
 ### Fixed
+- Upgrade-safe custom element `prop` bindings and iframe cleanup.
 - Explicit boolean attribute tokens, including `aria-pressed="false"` and `translate="no"`.
 - Computed and transform runs dispose their unkeyed signals, derivations, and nested keyed lists when replaced, including resources that never acquired a subscriber.
 - Keyed list updates retain compatible DOM elements and preserve focus on reorder. Changed `prop` values take precedence over captured form state.

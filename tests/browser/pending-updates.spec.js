@@ -4,6 +4,612 @@ test.beforeEach(async ({ page }) => {
   await page.goto('http://localhost:3847/');
 });
 
+test('custom element prop binds static values after upgrade', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t } = await import(src);
+    const picker = t.createCustomTag('static-prop-picker');
+    const value = ['first'];
+    const writes = [];
+    const tag = picker({ prop: { value } }, t.span('option'));
+    const element = tag.toElement();
+    const shadowedBeforeUpgrade = Object.hasOwn(element, 'value');
+    customElements.define('static-prop-picker', class extends HTMLElement {
+      get value() { return value; }
+      set value(next) { writes.push([next === value, this.textContent]); }
+    });
+    await customElements.whenDefined('static-prop-picker');
+    await Promise.resolve();
+    const detached = !element.isConnected;
+    picker({ prop: { value } }, t.span('ready')).toElement();
+    document.body.append(element);
+    await Promise.resolve();
+    element.remove();
+    await Promise.resolve();
+    return {
+      writes,
+      detached,
+      shadowedBeforeUpgrade,
+      ownAfterUpgrade: Object.hasOwn(element, 'value'),
+      reusedAfterRemoval: tag.toElement() === element,
+    };
+  }, bundle);
+  expect(result).toEqual({
+    writes: [[true, 'option'], [true, 'ready']],
+    detached: true,
+    shadowedBeforeUpgrade: false,
+    ownAfterUpgrade: false,
+    reusedAfterRemoval: true,
+  });
+});
+
+test('custom element prop uses the latest signal value at upgrade and keeps updating', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const picker = t.createCustomTag('signal-prop-picker');
+    const value = signal('initial');
+    const writes = [];
+    const element = picker({ prop: { value } }).toElement();
+    document.body.append(element);
+    value.set('before');
+    applyPendingReactiveUpdates();
+    const shadowedBeforeUpgrade = Object.hasOwn(element, 'value');
+    customElements.define('signal-prop-picker', class extends HTMLElement {
+      get value() { return writes.at(-1); }
+      set value(next) { writes.push(next); }
+    });
+    value.set('latest');
+    await customElements.whenDefined('signal-prop-picker');
+    await Promise.resolve();
+    value.set('after');
+    applyPendingReactiveUpdates();
+    return { writes, shadowedBeforeUpgrade, ownAfterUpgrade: Object.hasOwn(element, 'value') };
+  }, bundle);
+  expect(result).toEqual({ writes: ['latest', 'after'], shadowedBeforeUpgrade: false, ownAfterUpgrade: false });
+});
+
+for (const [removeFirst, flushConnection] of [[true, true], [false, true], [false, false]]) {
+  test(`custom element prop cancels removal (removeFirst=${removeFirst}, flushConnection=${flushConnection})`,
+    async ({ page, bundle }) => {
+      const result = await page.evaluate(async ({ src, removeBeforeDefinition, flushConnection: flush }) => {
+        const { t, signal, applyPendingReactiveUpdates } = await import(src);
+        const picker = t.createCustomTag('removed-prop-picker');
+        const value = signal('initial');
+        const writes = [];
+        const tag = picker({ prop: { value, label: 'static' } });
+        const element = tag.toElement();
+        document.body.append(element);
+        if (flush) { await Promise.resolve(); }
+        if (removeBeforeDefinition) { element.remove(); }
+        customElements.define('removed-prop-picker', class extends HTMLElement {
+          get value() { return this.currentValue; }
+          set value(next) { this.currentValue = next; writes.push(next); }
+          get label() { return this.currentLabel; }
+          set label(next) { this.currentLabel = next; writes.push(next); }
+        });
+        if (!removeBeforeDefinition) { element.remove(); }
+        await customElements.whenDefined('removed-prop-picker');
+        await Promise.resolve();
+        // Even when it is upgraded and inserted manually, the old render stays stopped.
+        document.body.append(element);
+        value.set('later');
+        applyPendingReactiveUpdates();
+        return { writes, ownValue: Object.hasOwn(element, 'value'), ownLabel: Object.hasOwn(element, 'label') };
+      }, { src: bundle, removeBeforeDefinition: removeFirst, flushConnection });
+      expect(result).toEqual({ writes: [], ownValue: false, ownLabel: false });
+    });
+}
+
+test('custom element prop resumes after upgrade while a persistent element is detached', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const picker = t.createCustomTag('persistent-prop-picker');
+    const value = signal('initial');
+    const writes = [];
+    const tag = picker({ persist: true, prop: { value } });
+    const element = tag.toElement();
+    document.body.append(element);
+    await Promise.resolve();
+    element.remove();
+    customElements.define('persistent-prop-picker', class extends HTMLElement {
+      get value() { return writes.at(-1); }
+      set value(next) { writes.push(next); }
+    });
+    value.set('detached');
+    await customElements.whenDefined('persistent-prop-picker');
+    await Promise.resolve();
+    const whileDetached = writes.slice();
+    document.body.append(element);
+    await Promise.resolve();
+    value.set('later');
+    applyPendingReactiveUpdates();
+    return { whileDetached, writes, sameElement: tag.getDomElement() === element };
+  }, bundle);
+  expect(result).toEqual({ whileDetached: [], writes: ['detached', 'later'], sameElement: true });
+});
+
+test('custom element prop stays pending if reconnect removes its node', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const picker = t.createCustomTag('reconnect-removes-picker');
+    const title = signal('initial');
+    const value = signal('initial');
+    const writes = [];
+    const element = picker({ persist: true, title, prop: { value } }).toElement();
+    document.body.append(element);
+    await Promise.resolve();
+    element.remove();
+    await Promise.resolve();
+    customElements.define('reconnect-removes-picker', class extends HTMLElement {
+      static observedAttributes = ['title'];
+
+      attributeChangedCallback(_name, _previous, next) {
+        if (next === 'remove') { this.remove(); }
+      }
+
+      get value() { return writes.at(-1)?.[0]; }
+      set value(next) { writes.push([next, this.isConnected]); }
+    });
+    title.set('remove');
+    value.set('detached');
+    applyPendingReactiveUpdates();
+    document.body.append(element);
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    const removed = !element.isConnected;
+    title.set('keep');
+    value.set('latest');
+    applyPendingReactiveUpdates();
+    // Clear the triggering attribute before the next native connection.
+    element.title = 'keep';
+    document.body.append(element);
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    return { writes, removed };
+  }, bundle);
+  expect(result).toEqual({ writes: [['latest', true]], removed: true });
+});
+
+test('custom element prop resumes after reconnecting in a new shadow root', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' });
+    const value = signal('initial');
+    const picker = t.createCustomTag('upgrade-reconnect-picker');
+    const tag = picker({ persist: true, prop: { value } });
+    const writes = [];
+    let connectedInShadow;
+    const reconnected = new Promise(resolve => { connectedInShadow = resolve; });
+    tag.addConnectedCallback(element => {
+      if (element.getRootNode() === root) { connectedInShadow(); }
+    });
+    const element = tag.toElement();
+    document.body.append(element);
+    customElements.define('upgrade-reconnect-picker', class extends HTMLElement {
+      get value() { return writes.at(-1); }
+      set value(next) { writes.push(next); }
+    });
+    await customElements.whenDefined('upgrade-reconnect-picker');
+    await Promise.resolve();
+    element.remove();
+    await Promise.resolve();
+    value.set('detached');
+    applyPendingReactiveUpdates();
+    root.append(element);
+    await reconnected;
+    value.set('later');
+    applyPendingReactiveUpdates();
+    return writes;
+  }, bundle);
+  expect(result).toEqual(['initial', 'detached', 'later']);
+});
+
+test('custom element prop stops after moving to and leaving a new shadow root', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' });
+    const value = signal('initial');
+    const picker = t.createCustomTag('upgrade-move-picker');
+    const tag = picker({ prop: { value } });
+    const writes = [];
+    const disconnected = new Promise(resolve => { tag.addDisconnectedCallback(resolve); });
+    const element = tag.toElement();
+    document.body.append(element);
+    customElements.define('upgrade-move-picker', class extends HTMLElement {
+      get value() { return writes.at(-1); }
+      set value(next) { writes.push(next); }
+    });
+    await customElements.whenDefined('upgrade-move-picker');
+    await Promise.resolve();
+    root.append(element);
+    await Promise.resolve();
+    value.set('moved');
+    applyPendingReactiveUpdates();
+    element.remove();
+    await disconnected;
+    value.set('removed');
+    applyPendingReactiveUpdates();
+    return writes;
+  }, bundle);
+  expect(result).toEqual(['initial', 'moved']);
+});
+
+test('custom element prop shares one definition wait across cancelled and current nodes', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t } = await import(src);
+    const name = 'shared-definition-picker';
+    const ready = customElements.whenDefined(name);
+    const then = ready.then.bind(ready);
+    let registrations = 0;
+    ready.then = (...args) => {
+      registrations++;
+      return then(...args);
+    };
+    const picker = t.createCustomTag(name);
+    for (const value of ['cancelled first', 'cancelled second', 'cancelled third']) {
+      const node = picker({ prop: { value } }).toElement();
+      document.body.append(node);
+      await Promise.resolve();
+      node.remove();
+      await Promise.resolve();
+    }
+    const writes = [];
+    document.body.append(
+      picker({ prop: { value: 'first' } }).toElement(),
+      picker({ prop: { value: 'second' } }).toElement(),
+    );
+    customElements.define(name, class extends HTMLElement {
+      get value() { return this.selection; }
+      set value(next) { this.selection = next; writes.push(next); }
+    });
+    await ready;
+    await Promise.resolve();
+    return { registrations, writes };
+  }, bundle);
+  expect(result).toEqual({ registrations: 1, writes: ['first', 'second'] });
+});
+
+test('custom element prop shares the definition wait across entry points', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t: first } = await import(src);
+    const other = src === '/dist/kensington.js' ? '/dist/kensington.slim.js' : '/dist/kensington.js';
+    const { t: second } = await import(other);
+    const name = 'mixed-bundle-prop-picker';
+    const ready = customElements.whenDefined(name);
+    const then = ready.then.bind(ready);
+    let registrations = 0;
+    ready.then = (...args) => {
+      registrations++;
+      return then(...args);
+    };
+    const writes = [];
+    document.body.append(
+      first.createCustomTag(name)({ prop: { value: 'first' } }).toElement(),
+      second.createCustomTag(name)({ prop: { value: 'second' } }).toElement(),
+    );
+    customElements.define(name, class extends HTMLElement {
+      get value() { return this.selection; }
+      set value(next) { this.selection = next; writes.push(next); }
+    });
+    await ready;
+    await Promise.resolve();
+    return { registrations, writes };
+  }, bundle);
+  expect(result).toEqual({ registrations: 1, writes: ['first', 'second'] });
+});
+
+test('custom element prop observes an iframe with an older shared DOM tracker', async ({ page, bundle }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const writes = await page.evaluate(async src => {
+    const { getSharedReactiveState } = await import('/esm/lib/reactive/shared-state.js');
+    // Seed the tracker record from before root tracking, with its observer already running.
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    getSharedReactiveState('dom-tracker', () => ({
+      entries: new WeakMap(), contentTracked: new WeakSet(), hasAnyTracked: true, observer,
+    }));
+
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const target = frame.contentWindow;
+    const value = signal('initial');
+    const received = [];
+    const tag = t.createCustomTag('legacy-tracker-picker')({ prop: { value } });
+    const disconnected = new Promise(resolve => { tag.addDisconnectedCallback(resolve); });
+    target.document.body.append(tag.toElement());
+    await Promise.resolve();
+    target.customElements.define('legacy-tracker-picker', class extends target.HTMLElement {
+      get value() { return received.at(-1); }
+      set value(next) { received.push(next); }
+    });
+    await target.customElements.whenDefined('legacy-tracker-picker');
+    await Promise.resolve();
+    frame.remove();
+    value.set('after removal');
+    applyPendingReactiveUpdates();
+    await disconnected;
+    return received;
+  }, bundle);
+  expect(errors).toEqual([]);
+  expect(writes).toEqual(['initial']);
+});
+
+for (const reconcileRemoval of [true, false]) {
+  test(`custom element prop stops on removal by its setter (reconcileRemoval=${reconcileRemoval})`, async ({ page, bundle }) => {
+    const result = await page.evaluate(async ({ src, reconcile }) => {
+      const { t, signal, applyPendingReactiveUpdates } = await import(src);
+      const value = signal('initial');
+      const picker = t.createCustomTag('setter-removes-picker');
+      const current = signal(picker({ prop: { value, label: 'static' } }));
+      const host = t.div(current).toElement();
+      const writes = [];
+      document.body.append(host);
+      await Promise.resolve();
+      customElements.define('setter-removes-picker', class extends HTMLElement {
+        get value() { return this.selection; }
+        set value(next) {
+          this.selection = next;
+          writes.push(next);
+          if (reconcile) {
+            current.set(null);
+            applyPendingReactiveUpdates();
+          } else {
+            this.remove();
+          }
+        }
+
+        get label() { return 'default'; }
+        set label(next) { writes.push(next); }
+      });
+      await customElements.whenDefined('setter-removes-picker');
+      await Promise.resolve();
+      value.set('later');
+      applyPendingReactiveUpdates();
+      return { writes, removed: host.firstElementChild === null };
+    }, { src: bundle, reconcile: reconcileRemoval });
+    expect(result).toEqual({ writes: ['initial'], removed: true });
+  });
+}
+
+test('custom element prop cancels pending bindings on removal from a shadow root', async ({ page, bundle }) => {
+  const writes = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'closed' });
+    const value = signal('initial');
+    const result = [];
+    const picker = t.createCustomTag('shadow-prop-picker');
+    const element = picker({ prop: { value } }).toElement();
+    root.append(element);
+    await Promise.resolve();
+    element.remove();
+    customElements.define('shadow-prop-picker', class extends HTMLElement {
+      get value() { return this.selection; }
+      set value(next) { this.selection = next; result.push(next); }
+    });
+    await customElements.whenDefined('shadow-prop-picker');
+    await Promise.resolve();
+    root.append(element);
+    value.set('later');
+    applyPendingReactiveUpdates();
+    return result;
+  }, bundle);
+  expect(writes).toEqual([]);
+});
+
+test('custom element prop waits for template contents to enter a live document', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const value = signal('initial');
+    const writes = [];
+    const picker = t.createCustomTag('template-prop-picker');
+    const template = t.template(picker({ prop: { value } })).toElement();
+    const element = template.content.firstElementChild;
+    const shadowed = Object.hasOwn(element, 'value');
+    customElements.define('template-prop-picker', class extends HTMLElement {
+      get value() { return this.selection; }
+      set value(next) { this.selection = next; writes.push(next); }
+    });
+    value.set('latest');
+    document.body.append(template.content);
+    await Promise.resolve();
+    value.set('later');
+    applyPendingReactiveUpdates();
+    return { writes, shadowed };
+  }, bundle);
+  expect(result).toEqual({ writes: ['latest', 'later'], shadowed: false });
+});
+
+test('custom element prop follows the element into an iframe registry', async ({ page, bundle }) => {
+  const frame = page.frameLocator('#prop-iframe');
+  await page.evaluate(async src => {
+    const { t } = await import(src);
+    const iframe = document.createElement('iframe');
+    iframe.id = 'prop-iframe';
+    const target = document.body.appendChild(iframe).contentWindow;
+    target.customElements.define('iframe-prop-picker', class extends target.HTMLElement {
+      get value() { return this.dataset.value; }
+      set value(next) { this.dataset.value = next; }
+    });
+    const picker = t.createCustomTag('iframe-prop-picker');
+    const element = picker({ prop: { value: 'adopted' } }).toElement();
+    await Promise.resolve();
+    target.document.body.append(element);
+  }, bundle);
+  await expect(frame.locator('iframe-prop-picker')).toHaveAttribute('data-value', 'adopted');
+});
+
+for (const immediateUpdate of [true, false]) {
+  test(`custom element prop stops when its iframe is removed (immediateUpdate=${immediateUpdate})`,
+    async ({ page, bundle }) => {
+      const result = await page.evaluate(async ({ src, immediate }) => {
+        const { t, signal, applyPendingReactiveUpdates } = await import(src);
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        const target = frame.contentWindow;
+        const picker = t.createCustomTag('removed-iframe-prop-picker');
+        const value = signal('initial');
+        const writes = [];
+        const tag = picker({ prop: { value } });
+        let disconnections = 0;
+        const disconnected = new Promise(resolve => {
+          tag.addDisconnectedCallback(() => {
+            disconnections++;
+            resolve();
+          });
+        });
+        let initialWrite;
+        const ready = new Promise(resolve => { initialWrite = resolve; });
+        const element = tag.toElement();
+        target.document.body.append(element);
+        target.customElements.define('removed-iframe-prop-picker', class extends target.HTMLElement {
+          get value() { return writes.at(-1); }
+          set value(next) { writes.push(next); initialWrite(); }
+        });
+        await ready;
+        frame.remove();
+        const cachedAfterRemoval = tag.getDomElement() !== null;
+        if (immediate) {
+          value.set('same turn');
+          applyPendingReactiveUpdates();
+        }
+        await disconnected;
+        value.set('after removal');
+        applyPendingReactiveUpdates();
+        return { writes, cachedAfterRemoval, disconnections };
+      }, { src: bundle, immediate: immediateUpdate });
+      expect(result).toEqual({ writes: ['initial'], cachedAfterRemoval: false, disconnections: 1 });
+    });
+}
+
+for (const removeElementFirst of [true, false]) {
+  test(`custom element prop stops on unobserved iframe removal (removeElementFirst=${removeElementFirst})`,
+    async ({ page, bundle }) => {
+      const result = await page.evaluate(async ({ src, removeFirst }) => {
+        const { t, signal, applyPendingReactiveUpdates } = await import(src);
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        const target = frame.contentWindow;
+        const value = signal('initial');
+        const writes = [];
+        const tag = t.createCustomTag('discarded-iframe-prop-picker')({ prop: { value } });
+        const disconnected = new Promise(resolve => { tag.addDisconnectedCallback(resolve); });
+        const element = tag.toElement();
+        target.document.body.append(element);
+        target.customElements.define('discarded-iframe-prop-picker', class extends target.HTMLElement {
+          get value() { return writes.at(-1); }
+          set value(next) { writes.push(next); }
+        });
+        if (removeFirst) { element.remove(); }
+        frame.remove();
+        const cachedAfterRemoval = tag.getDomElement() !== null;
+        await disconnected;
+        value.set('after removal');
+        applyPendingReactiveUpdates();
+        return { writes, cachedAfterRemoval };
+      }, { src: bundle, removeFirst: removeElementFirst });
+      expect(result).toEqual({ writes: [], cachedAfterRemoval: false });
+    });
+}
+
+for (const waitForObservation of [true, false]) {
+  test(`custom element prop stops native descendant bindings (observed=${waitForObservation})`, async ({ page, bundle }) => {
+    const result = await page.evaluate(async ({ src, observed }) => {
+      const { t, signal, applyPendingReactiveUpdates } = await import(src);
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const target = frame.contentWindow;
+      const value = signal('initial');
+      const childValue = signal('child initial');
+      const child = t.input({ prop: { value: childValue } });
+      let childDisconnections = 0;
+      child.addDisconnectedCallback(() => { childDisconnections++; });
+      const tag = t.createCustomTag('parent-in-iframe-prop-picker')({ prop: { value } }, child);
+      let initialized;
+      const ready = new Promise(resolve => { initialized = resolve; });
+      const host = tag.toElement();
+      const input = host.firstElementChild;
+      target.document.body.append(host);
+      target.customElements.define('parent-in-iframe-prop-picker', class extends target.HTMLElement {
+        get value() { return this.selection; }
+        set value(next) { this.selection = next; initialized(); }
+      });
+      if (observed) { await ready; }
+      frame.remove();
+      childValue.set('same turn');
+      applyPendingReactiveUpdates();
+      const sameTurnValue = input.value;
+      await Promise.resolve();
+      childValue.set('later');
+      applyPendingReactiveUpdates();
+      return { sameTurnValue, finalValue: input.value, childDisconnections };
+    }, { src: bundle, observed: waitForObservation });
+    expect(result).toEqual({ sameTurnValue: 'child initial', finalValue: 'child initial', childDisconnections: 1 });
+  });
+}
+
+for (const deferred of [false, true]) {
+  test(`custom element prop stays live in a staging document (deferred=${deferred})`, async ({ page, bundle }) => {
+    const result = await page.evaluate(async ({ src, defer }) => {
+      const { t, signal, applyPendingReactiveUpdates } = await import(src);
+      const staging = document.implementation.createHTMLDocument('Staging');
+      const value = signal('initial');
+      const writes = [];
+      class Picker extends HTMLElement {
+        get value() { return writes.at(-1); }
+        set value(next) { writes.push(next); }
+      }
+      if (!defer) { customElements.define('staged-prop-picker', Picker); }
+      const tag = t.createCustomTag('staged-prop-picker')({ prop: { value } });
+      const element = tag.toElement();
+      if (defer) {
+        document.body.append(element);
+        customElements.define('staged-prop-picker', Picker);
+      }
+      staging.body.append(element);
+      await Promise.resolve();
+      await Promise.resolve();
+      value.set('staging');
+      applyPendingReactiveUpdates();
+      const cachedDuringStaging = tag.getDomElement() === element;
+      document.body.append(element);
+      await Promise.resolve();
+      value.set('live');
+      applyPendingReactiveUpdates();
+      return { writes, cachedDuringStaging, cachedAfterMove: tag.getDomElement() === element };
+    }, { src: bundle, defer: deferred });
+    expect(result).toEqual({
+      writes: ['initial', 'staging', 'live'],
+      cachedDuringStaging: true,
+      cachedAfterMove: true,
+    });
+  });
+}
+
+test('custom element prop stops on iframe removal when the element was already defined', async ({ page, bundle }) => {
+  const result = await page.evaluate(async src => {
+    const { t, signal, applyPendingReactiveUpdates } = await import(src);
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const value = signal('initial');
+    const writes = [];
+    customElements.define('defined-iframe-prop-picker', class extends HTMLElement {
+      get value() { return writes.at(-1); }
+      set value(next) { writes.push(next); }
+    });
+    const tag = t.createCustomTag('defined-iframe-prop-picker')({ prop: { value } });
+    const connected = new Promise(resolve => { tag.addConnectedCallback(resolve); });
+    const disconnected = new Promise(resolve => { tag.addDisconnectedCallback(resolve); });
+    const element = tag.toElement();
+    const initialValue = element.value;
+    frame.contentDocument.body.append(element);
+    await connected;
+    frame.remove();
+    const cachedAfterRemoval = tag.getDomElement() !== null;
+    value.set('same turn');
+    applyPendingReactiveUpdates();
+    await disconnected;
+    value.set('later');
+    applyPendingReactiveUpdates();
+    return { initialValue, writes, cachedAfterRemoval };
+  }, bundle);
+  expect(result).toEqual({ initialValue: 'initial', writes: ['initial'], cachedAfterRemoval: false });
+});
+
 test('scalar bindings retain text nodes and skip equivalent DOM writes', async ({ page, bundle }) => {
   const result = await page.evaluate(async src => {
     const { signal, t, applyPendingReactiveUpdates, effect } = await import(src);

@@ -222,6 +222,12 @@ effect(fn: () => void): { pause(): void, resume(): void, stop(): void }`),
       t.code('validationLevel'),
       '.',
     ]),
+    t.p([
+      'For custom elements registered after rendering, Kensington applies properties after upgrade. ',
+      'Signal bindings start with the latest value. Removing the element cancels pending bindings, or pauses them with ',
+      t.code('persist: true'),
+      '.',
+    ]),
     code('typescript', `t.input({ prop: { value: 'hello' } });           // typed: HTMLInputElement.value
 t.input({ prop: { checked: isChecked } });       // typed: boolean
 t.video({ prop: { muted: true, playbackRate: 1.5 } });  // typed: HTMLVideoElement props

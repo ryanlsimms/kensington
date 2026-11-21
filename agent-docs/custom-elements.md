@@ -75,7 +75,7 @@ const button = k.myButton({ variant: 'primary' }, [    // slot content as second
 How the pieces map to the DOM.
 
 - **Typed attributes (`label`, `size`, `variant`).** Render as HTML attributes via `setAttribute`. The custom element observes them and updates internally. Use this for static values and string-valued bindings.
-- **`prop`.** Assigns directly to the element's reactive property (`el.value = signalValue`). Required for non-string values (booleans, numbers, objects, signals carrying complex types), and the only way to write to properties that have no HTML-attribute equivalent. See **DOM properties with `prop`** in the root AGENTS.md.
+- **`prop`.** Assigns directly to the element's reactive property (`el.value = signalValue`). When registration is delayed, Kensington applies the properties after upgrade and reads the latest signal values. Use `prop` for complex values and properties with no HTML-attribute equivalent. See [DOM properties with `prop`](reactive.md#dom-properties-with-prop).
 - **`on`.** Accepts any event name. Form components nearly always dispatch the standard DOM events (`input`, `change`, `focus`, `blur`) just like native form controls; bind those with `on: { input: handler }` and `on: { change: handler }`. Library-specific lifecycle events (component open/close hooks, validation hooks, etc.) are usually published under a library prefix. Look them up in the library's docs. Do not guess from the tag name. The handler receives the native event in both cases.
 - **Slot content.** Children pass through unchanged. Use the `slot="..."` attribute on a child to route it into a named slot.
 

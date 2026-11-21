@@ -1,5 +1,6 @@
 import { __slim__ } from '../attributes.js';
-import { markContentTracked, stopRemoved, stopTracked } from '../lib/reactive/dom-tracker.js';
+import { hasLostBrowsingContext, isConnectedToDom, markContentTracked, stopLostBrowsingContext,
+  stopRemoved, stopTracked } from '../lib/reactive/dom-tracker.js';
 import {
   hasExpectedChildren, keyedElements, removeSlot, updateKeyedChildren,
 } from '../lib/reactive/keyed-dom.js';
@@ -12,6 +13,7 @@ import {
   bindAttributeObject, preflightAttributeSnapshots, prepareAttributeBindings, SUBTREE_SIGNAL_KEY,
 } from '../lib/render/attributes.js';
 import { normalizeBooleanAttribute } from '../lib/render/boolean-attributes.js';
+import { deferCustomElementProps, trackCustomElementProps } from '../lib/render/custom-element-props.js';
 import {
   HTML_NAMESPACE,
   MATH_NAMESPACE,
@@ -362,6 +364,7 @@ export default class ContentTag {
     existingElement, previous) {
     const persist = this.persist || _inheritPersist;
     const namespace = this._resolveNamespace(_parentContext);
+    if (this.#domElement && hasLostBrowsingContext(this.#domElement)) { stopLostBrowsingContext(this.#domElement); }
     if (this.#domElement && this.#domElement.namespaceURI !== namespace) {
       this.#domElement = null;
     }
@@ -612,22 +615,43 @@ export default class ContentTag {
     const preserveProp = (name, value) => previous?.props.has(name)
       && Object.is(previous.props.get(name), value)
       && (this.tagName !== 'select' || name !== 'value');
-    if (this.prop) {
-      for (const [propName, propValue] of Object.entries(this.prop)) {
-        if (propName in element && !isPropWritable(element, propName)) {
-          showInvalid(`prop key \`${propName}\` is read-only on <${this.tagName}>`, this.validationLevel, this.logger);
-          continue;
+    const properties = this.prop && Object.entries(this.prop);
+    const customProps = properties?.length && namespace === HTML_NAMESPACE && this.tagName.includes('-');
+    let pending;
+    if (properties?.length) {
+      let index = 0;
+      const bindProps = () => {
+        while (index < properties.length) {
+          if (pending && !lifecycle.isActive()) { return false; }
+          const [propName, propValue] = properties[index++];
+          if (propName in element && !isPropWritable(element, propName)) {
+            showInvalid(`prop key \`${propName}\` is read-only on <${this.tagName}>`, this.validationLevel, this.logger);
+            continue;
+          }
+          const wasConnected = pending && isConnectedToDom(element);
+          if (isKensingtonSignal(propValue)) {
+            const writeProperty = createPropWriter(element, propName, this.attributes.dispatchOnPropChange === true);
+            ensureLifecycle().signalEffect(propValue, (el, value) => {
+              writeProperty(el, value, preserveProp(propName, value));
+              rendered?.props.set(propName, value);
+            }, `prop:${propName}`);
+          } else {
+            if (!preserveProp(propName, propValue)) { element[propName] = propValue; }
+            rendered?.props.set(propName, propValue);
+          }
+          if (wasConnected && lifecycle.isActive()) {
+            if (hasLostBrowsingContext(element)) { stopLostBrowsingContext(element); }
+            else if (!element.isConnected) { stopTracked(element); }
+          }
         }
-        if (isKensingtonSignal(propValue)) {
-          const writeProperty = createPropWriter(element, propName, this.attributes.dispatchOnPropChange === true);
-          ensureLifecycle().signalEffect(propValue, (el, value) => {
-            writeProperty(el, value, preserveProp(propName, value));
-            rendered?.props.set(propName, value);
-          }, `prop:${propName}`);
-        } else {
-          if (!preserveProp(propName, propValue)) { element[propName] = propValue; }
-          rendered?.props.set(propName, propValue);
-        }
+        return true;
+      };
+      pending = customProps && deferCustomElementProps(element, () =>
+        withRuntimeValidation(this.validationLevel, this.logger, bindProps), ensureLifecycle);
+      if (pending) {
+        ensureLifecycle().ownBinding(pending);
+      } else {
+        bindProps();
       }
     }
 
@@ -640,10 +664,15 @@ export default class ContentTag {
       || this.#connectedCallbacks.length > 0
       || this.#disconnectedCallbacks.length > 0;
     if (needsFinalize) {
-      ensureLifecycle().finalize({
+      const owner = ensureLifecycle();
+      const tracking = pending || (customProps && trackCustomElementProps(element, owner));
+      if (tracking && !pending) { owner.ownBinding(tracking); }
+      owner.finalize({
         effectCallbacks: this.#effectCallbacks,
         connectCallbacks: this.#connectedCallbacks,
         disconnectCallbacks: this.#disconnectedCallbacks,
+        pendingUpgrade: pending?.lostUnobservedContext,
+        onConnect: tracking?.connect,
         onCleared: () => { if (this.#domElement === element) { this.#domElement = null; } },
         onReconnect: () => { this.#domElement = element; },
       });
@@ -660,7 +689,8 @@ export default class ContentTag {
   }
 
   getDomElement() {
-    return this.#domElement?.isConnected ? this.#domElement : null;
+    const element = this.#domElement;
+    return element && isConnectedToDom(element) ? element : null;
   }
 
   // Walks the static content tree asking each descendant tag whether its bindings
