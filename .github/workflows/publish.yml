@@ -43,7 +43,7 @@ jobs:
 
   publish:
     needs: minimum-node-runtime
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Supported by the locked Playwright version.
     permissions:
       contents: read
       id-token: write
