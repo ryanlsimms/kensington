@@ -1942,7 +1942,8 @@ describe('slim build', () => {
 describe('bundle sizes', () => {
   const BUDGETS = [
     { path: '../../dist/kensington.min.js', maxKb: 200 },
-    { path: '../../dist/kensington.slim.min.js', maxKb: 75.0 },
+    // 76 since the reactive fixes (shared sleep stack, run-scope check).
+    { path: '../../dist/kensington.slim.min.js', maxKb: 76 },
   ];
   for (const { path, maxKb } of BUDGETS) {
     it(`${path.replace('../../dist/', '')} stays under ${maxKb} KB`, () => {
@@ -3210,6 +3211,49 @@ describe('computed auto-dispose', () => {
     const runsBefore = runs;
     src.set(99);
     assert.strictEqual(runs, runsBefore); // c slept immediately, did not re-run
+  });
+
+  it('computed read only by another computed does not rerun when the reader reruns', () => {
+    const items = signal([1, 2, 3]);
+    let indexRuns = 0;
+    const index = computed(() => {
+      indexRuns++;
+      return items.get().map(x => x * 2);
+    });
+    const query = signal('');
+    const results = computed(() => index.get().filter(x => String(x).includes(query.get())));
+    const seen = [];
+    const fx = effect(() => { seen.push(results.get()); });
+    indexRuns = 0;
+    for (const q of ['2', '4', '6']) {
+      query.set(q);
+      applyPendingReactiveUpdates();
+    }
+    assert.strictEqual(indexRuns, 0);
+    assert.deepStrictEqual(seen, [[2, 4, 6], [2], [4], [6]]);
+    items.set([3]);
+    applyPendingReactiveUpdates();
+    assert.strictEqual(indexRuns, 1);
+    assert.deepStrictEqual(seen.at(-1), [6]);
+    fx.stop();
+  });
+
+  it('computed released by a rerunning reader that stops reading it still sleeps', () => {
+    const src = signal(1);
+    let runs = 0;
+    const inner = computed(() => {
+      runs++;
+      return src.get();
+    });
+    const useInner = signal(true);
+    const outer = computed(() => (useInner.get() ? inner.get() : 0));
+    const fx = effect(() => { outer.get(); });
+    useInner.set(false);
+    applyPendingReactiveUpdates();
+    runs = 0;
+    src.set(2);
+    assert.strictEqual(runs, 0);
+    fx.stop();
   });
 });
 

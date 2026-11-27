@@ -46,6 +46,10 @@ const state = getSharedReactiveState('signal', () => ({
   sleepFns: new WeakMap(),
   wakeFns: new WeakMap(),
   pendingSleep: new Set(),
+  // Sources released during a track() run, whose sleep waits for the run to end. One shared
+  // stack, where each run handles only what was pushed above its own mark.
+  trackSleeps: [],
+  trackDepth: 0,
   derivedSignals: new WeakSet(),
   computedUpdates: new WeakMap(),
   computedLifecycle: new WeakMap(),
@@ -291,6 +295,11 @@ export function applyPendingReactiveUpdates() {
   flush();
 }
 
+function sleepNow(sig) {
+  state.sleepFns.get(sig)?.();
+  sig._onZeroSubscribers?.();
+}
+
 function wakeForRead(sig) {
   if (state.pendingComputeds.size > 0) {
     const update = state.computedUpdates.get(sig);
@@ -525,25 +534,29 @@ export default class Signal {
   // the same flush should be able to cancel the sleep before it runs, so we queue it as a
   // microtask and a re-subscribe in `get()` removes the pending entry before this fires.
   #sleepOrNotify() {
-    const sleep = state.sleepFns.get(this);
-    if (sleep === undefined) {
+    if (!state.sleepFns.has(this)) {
       notifySignalZeroSubscribers(this);
       if (typeof this._onZeroSubscribers === 'function') { this._onZeroSubscribers(); }
       return;
     }
     // A synchronous downstream computed can also release and reacquire a list during
     // notification. Keep its owned rows awake through that transient unsubscribe.
-    if (!state.inFlush && !(state.notificationDepth !== 0 && state.computedLifecycle.has(this))) {
-      sleep();
-      if (typeof this._onZeroSubscribers === 'function') { this._onZeroSubscribers(); }
+    const untilMicrotask = state.inFlush || (state.notificationDepth !== 0 && state.computedLifecycle.has(this));
+    // A rerunning effect or computed releases its sources before reading them again.
+    // Let the end of that run decide, so a source it reads again keeps its value
+    // instead of sleeping and recomputing on wake.
+    if (!untilMicrotask && state.trackDepth === 0) {
+      sleepNow(this);
       return;
     }
     state.pendingSleep.add(this);
-    queueMicrotask(() => {
-      if (!state.pendingSleep.delete(this)) { return; }
-      sleep();
-      if (typeof this._onZeroSubscribers === 'function') { this._onZeroSubscribers(); }
-    });
+    if (untilMicrotask) {
+      queueMicrotask(() => {
+        if (state.pendingSleep.delete(this)) { sleepNow(this); }
+      });
+    } else {
+      state.trackSleeps.push(this);
+    }
   }
 
   // First subscriber resumes a sleeping computed (or cancels a deferred sleep). Plain
@@ -569,18 +582,29 @@ export default class Signal {
 Signal.prototype._bindingUnsubscribe = Signal.prototype._unsubscribeFromRun;
 
 function track(run, fn) {
-  const cleanups = run._cleanups;
-  for (let i = 0; i < cleanups.length; i++) {
-    cleanups[i]._unsubscribeFromRun(run);
-  }
-  run._cleanups = [];
-  run._reads = new Set();
+  const sleeps = state.trackSleeps;
+  const mark = sleeps.length;
+  state.trackDepth++;
   const prev = state.currentEffect;
-  state.currentEffect = run;
   try {
+    const cleanups = run._cleanups;
+    for (let i = 0; i < cleanups.length; i++) {
+      cleanups[i]._unsubscribeFromRun(run);
+    }
+    run._cleanups = [];
+    run._reads = new Set();
+    state.currentEffect = run;
     return _reactiveRuntime.run(run._validation, fn);
   } finally {
     state.currentEffect = prev;
+    state.trackDepth--;
+    // Released sources that were read again left pendingSleep when they regained a subscriber.
+    // A run that released nothing allocates nothing here.
+    if (sleeps.length > mark) {
+      for (const sig of sleeps.splice(mark)) {
+        if (state.pendingSleep.delete(sig)) { sleepNow(sig); }
+      }
+    }
   }
 }
 

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tag-specific DOM return types and spec-derived HTML element type fallbacks.
 
 ### Fixed
+- A computed read only by another computed no longer reruns each time that reader reruns while its own sources are unchanged.
 - The `out-of-scope-reactive-reference` warning no longer fires for an unkeyed transform or computed that reads a keyed signal created in the same `mapWithKey` row or computed run.
 - Upgrade-safe custom element `prop` bindings and iframe cleanup.
 - Explicit boolean attribute tokens, including `aria-pressed="false"` and `translate="no"`.
