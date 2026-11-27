@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Subtree removal now cleans up tracked descendants and template bindings even when parent teardown changes the DOM.
 - Failed renders release bindings that were already installed on the abandoned subtree.
 - Missing validation warning messages in Firefox.
+- `set-in-computed` is no longer raised for a write from an effect created inside a computed. `effect-in-computed` already names that mistake.
 
 ## [2.0.0-signals.30] - 2026-10-26
 

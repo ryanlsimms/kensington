@@ -3381,6 +3381,26 @@ describe('reactive loop guards', () => {
     assert.ok(!errors.some(e => e.includes('.set() called inside a computed')));
   });
 
+  it('does not warn set-in-computed for a write from an effect created inside a computed', () => {
+    const errors = [];
+    const origError = console.error;
+    console.error = msg => errors.push(String(msg));
+    try {
+      const x = signal(0);
+      const y = signal(0);
+      let handle;
+      computed(() => {
+        handle = effect(() => { y.set(x.get() + 1); });
+        return x.get();
+      });
+      handle.stop();
+    } finally {
+      console.error = origError;
+    }
+    assert.ok(errors.some(e => e.includes('effect() called inside a computed')));
+    assert.ok(!errors.some(e => e.includes('.set() called inside a computed')));
+  });
+
   it('loop counter fires and stops an infinite two-effect ping-pong', async () => {
     const errors = [];
     const origError = console.error;

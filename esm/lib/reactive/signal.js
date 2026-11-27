@@ -445,7 +445,9 @@ export default class Signal {
         'Use .value instead of .get() if you need the current value without subscribing.',
       );
     }
-    if (state.inComputedFn && state.derivedWriteDepth === 0) {
+    // An effect made inside a computed runs its first run while the computed is still running. Its
+    // write is the effect's, and the effect-in-computed warning already names the real mistake.
+    if (state.inComputedFn && state.derivedWriteDepth === 0 && state.currentEffect?._isEffect !== true) {
       throttledError(
         'set-in-computed',
         'kensington: .set() called inside a computed function. ' +
