@@ -1,6 +1,8 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { applyPendingReactiveUpdates, default: Kensington, effect, registerComponents, signal, t }
   = require('kensington');
 const {
@@ -266,5 +268,32 @@ describe('attributes exports', () => {
     assert.deepStrictEqual(rectAttributes.onclick, globalEvents.onclick);
     assert.notStrictEqual(rectAttributes.onclick, circleAttributes.onclick);
     assert.notStrictEqual(rectAttributes['xml:space'], svgGlobalAttributes['xml:space']);
+  });
+});
+
+// ─── package contents ──────────────────────────────────────────────────────
+
+const ROOT = path.resolve(__dirname, '../..');
+
+function listJsFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listJsFiles(full));
+    } else if (entry.name.endsWith('.js')) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+describe('package contents', () => {
+  it('ships no cjs module whose esm source is gone', () => {
+    const cjsDir = path.join(ROOT, 'cjs');
+    const stale = listJsFiles(cjsDir)
+      .map(file => path.relative(cjsDir, file))
+      .filter(file => !fs.existsSync(path.join(ROOT, 'esm', file)));
+    assert.deepStrictEqual(stale, []);
   });
 });

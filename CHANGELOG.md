@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Missing validation warning messages in Firefox.
 - A content binding whose marker comments were removed by other code now skips its update instead of throwing.
 - `set-in-computed` is no longer raised for a write from an effect created inside a computed. `effect-in-computed` already names that mistake.
+- Stale files from earlier builds no longer ship in `cjs/`.
 
 ## [2.0.0-signals.30] - 2026-10-26
 

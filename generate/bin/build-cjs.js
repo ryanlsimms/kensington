@@ -12,6 +12,9 @@ const result = await rollup({
     warn(warning);
   },
 });
+// Rollup only adds and replaces files, so a module that moved or was removed in esm/ would stay
+// behind in cjs/ and ship with the package. cjs/ is entirely generated.
+fs.rmSync(path.resolve(root, 'cjs'), { force: true, recursive: true });
 await result.write({
   dir: path.resolve(root, 'cjs'),
   exports: 'named',
