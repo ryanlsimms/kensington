@@ -2414,6 +2414,46 @@ describe('signal.mapWithKey', () => {
     rows.stop();
   });
 
+  it('lets records that left the list be collected while the list lives', async () => {
+    const source = `
+      const { applyPendingReactiveUpdates, effect, signal, t } = await import('kensington');
+      const refs = [];
+      const items = signal([]);
+      const rows = items.mapWithKey('id', item => t.li(item.name));
+      effect(() => { rows.get(); });
+      let id = 0;
+      for (let round = 0; round < 50; round++) {
+        const next = Array.from({ length: 4 }, () => ({ id: id++, name: 'row ' + id }));
+        for (const row of next) { refs.push(new WeakRef(row)); }
+        items.set(next);
+        applyPendingReactiveUpdates();
+        await new Promise(resolve => { setTimeout(resolve, 0); });
+      }
+      await new Promise(resolve => { setTimeout(resolve, 0); });
+      globalThis.gc();
+      console.log(refs.filter(ref => ref.deref() !== undefined).length);
+    `;
+    const alive = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--expose-gc', '--input-type=module', '--eval', source], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => {
+        if (code === 0) {
+          resolve(Number(stdout.trim().split('\n').pop()));
+        } else {
+          reject(new Error(`child exited ${code}\n${stderr}`));
+        }
+      });
+    });
+    // Only the four records on the list now are still held.
+    assert.ok(alive <= 4, `${alive} of 200 records still alive`);
+  });
+
   it('sleeps row builders with the list, revives on reads, and disposes on stop', () => {
     const theme = signal('a');
     const source = signal([{ id: 1 }]);

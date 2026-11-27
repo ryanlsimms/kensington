@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Computed and transform runs dispose their unkeyed signals, derivations, and nested keyed lists when replaced, including resources that never acquired a subscriber.
 - Keyed list updates retain compatible DOM elements and preserve focus on reorder. Changed `prop` values take precedence over captured form state.
 - Keyed-row preservation on descendant validation errors.
+- Keyed signals created in a `mapWithKey` row or computed no longer keep their initial value in memory after their key leaves the list.
 - Subtree removal now cleans up tracked descendants and template bindings even when parent teardown changes the DOM.
 - Failed renders release bindings that were already installed on the abandoned subtree.
 - Missing validation warning messages in Firefox.

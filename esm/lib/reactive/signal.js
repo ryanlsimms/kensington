@@ -941,6 +941,7 @@ export function computed(fn, key) {
           if (!registry.accessed.has(k)) {
             sig.stop();
             registry.signals.delete(k);
+            registry.initials.delete(k);
           }
         }
       }
