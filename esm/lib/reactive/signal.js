@@ -493,6 +493,8 @@ export default class Signal {
 
   stop() {
     runOwners.delete(this);
+    // A sleep queued for a transient zero must not fire for a signal that is gone.
+    state.pendingSleep.delete(this);
     const fn = state.stopFns.get(this);
     if (fn !== undefined) {
       fn();
@@ -536,7 +538,15 @@ export default class Signal {
   #sleepOrNotify() {
     if (!state.sleepFns.has(this)) {
       notifySignalZeroSubscribers(this);
-      if (typeof this._onZeroSubscribers === 'function') { this._onZeroSubscribers(); }
+      // A rerunning effect or computed drops every source before it reads them again.
+      // Plain signals always defer the external hook so that transient zero does not
+      // reach it. A subscriber that returns before the microtask cancels the pending
+      // entry in #wakeIfSleeping, which also skips _onFirstSubscriber.
+      if (typeof this._onZeroSubscribers !== 'function') { return; }
+      state.pendingSleep.add(this);
+      queueMicrotask(() => {
+        if (state.pendingSleep.delete(this)) { sleepNow(this); }
+      });
       return;
     }
     // A synchronous downstream computed can also release and reacquire a list during

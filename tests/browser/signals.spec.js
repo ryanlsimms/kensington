@@ -346,6 +346,8 @@ test('rejects an invalid initial ARIA object before installing other attribute b
     for (let i = 0; i < 2; i++) {
       try { button.toElement(); } catch (error) { errors.push(error.message); }
     }
+    // Zero-subscriber hooks on plain signals run after a microtask.
+    await Promise.resolve();
     const failedMountSubscriptions = titleSubscriptions;
     const failedMountAriaBindings = activeAriaBindings;
     aria._onFirstSubscriber = undefined;
@@ -381,6 +383,8 @@ test('releases parent and sibling bindings when a child rejects its initial ARIA
     const parent = strict.div({ title }, [strict.span({ title }), child]);
     let message;
     try { parent.toElement(); } catch (error) { message = error.message; }
+    // Zero-subscriber hooks on plain signals run after a microtask.
+    await Promise.resolve();
     return { active, message };
   }, bundle);
 

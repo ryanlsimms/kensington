@@ -2543,6 +2543,110 @@ describe('kensington/live ClientTransport lifecycle methods', () => {
     }
   });
 
+  it('sends one subscribe per live signal at startup when a reader subscribes before the socket opens', async () => {
+    const http = await import('node:http');
+    const { connectLive, liveSignal: clientLiveSignal } = await import('kensington/live');
+    const httpServer = http.createServer((_req, res) => res.end('ok'));
+    const live = await liveServer({ persistence: { kind: 'memory' }, heartbeatInterval: false });
+    await live.attach(httpServer);
+    const port = await listen(httpServer);
+    _clearTransport();
+    const outbound = [];
+    const transport = connectLive({
+      url: `ws://127.0.0.1:${port}/__kensington/live`,
+      reconnect: { initialDelay: 30, maxDelay: 200 },
+      _internal: { onFrame: (dir, frame) => { if (dir === 'out') { outbound.push(frame); } } },
+    });
+    const count = clientLiveSignal(0, 'startup:count');
+    const doubled = count.transform(n => n * 2);
+    const eff = effect(() => { doubled.get(); });
+    try {
+      await waitForStatus(transport, 'connected');
+      await new Promise(resolve => { setTimeout(resolve, 50); });
+      const frames = outbound.filter(f => f.name === 'startup:count').map(f => f.type);
+      assert.deepStrictEqual(frames, ['subscribe']);
+    } finally {
+      eff.stop();
+      count.stop();
+      transport.close();
+      _clearTransport();
+      live.close();
+      await new Promise(resolve => { httpServer.close(resolve); });
+    }
+  });
+
+  it('does not loop when an object-valued live signal is read only through a computed', async () => {
+    const http = await import('node:http');
+    const { connectLive, liveSignal: clientLiveSignal } = await import('kensington/live');
+    const httpServer = http.createServer((_req, res) => res.end('ok'));
+    const live = await liveServer({ persistence: { kind: 'memory' }, heartbeatInterval: false });
+    await live.attach(httpServer);
+    const port = await listen(httpServer);
+    _clearTransport();
+    const outbound = [];
+    const transport = connectLive({
+      url: `ws://127.0.0.1:${port}/__kensington/live`,
+      reconnect: { initialDelay: 30, maxDelay: 200 },
+      _internal: { onFrame: (dir, frame) => { if (dir === 'out') { outbound.push(frame); } } },
+    });
+    const claims = clientLiveSignal({ items: [] }, 'computed-only:claims');
+    const total = claims.transform(value => value.items.length);
+    const seen = [];
+    const eff = effect(() => { seen.push(total.get()); });
+    try {
+      await waitForStatus(transport, 'connected');
+      await new Promise(resolve => { setTimeout(resolve, 50); });
+      outbound.length = 0;
+      await claims.set({ items: ['a', 'b'] });
+      await new Promise(resolve => { setTimeout(resolve, 100); });
+      const frames = outbound.filter(f => f.name === 'computed-only:claims').map(f => f.type);
+      // Each rerun of the computed briefly drops its source. That must not reach the
+      // transport as an unsubscribe/subscribe pair, whose snapshot would rerun it again.
+      assert.deepStrictEqual(frames, ['set']);
+      assert.strictEqual(seen.at(-1), 2);
+    } finally {
+      eff.stop();
+      claims.stop();
+      transport.close();
+      _clearTransport();
+      live.close();
+      await new Promise(resolve => { httpServer.close(resolve); });
+    }
+  });
+
+  it('unsubscribes when the last reader stops and subscribes again when a reader returns', async () => {
+    const { connectLive, liveSignal: clientLiveSignal } = await import('kensington/live');
+    const origWebSocket = globalThis.WebSocket;
+    const sockets = installFakeWebSocket();
+    _clearTransport();
+    const transport = connectLive({ url: 'ws://127.0.0.1:0/__kensington/live' });
+    const flag = clientLiveSignal(false, 'sleep-wake:flag');
+    try {
+      sockets[0].readyState = 1;
+      sockets[0].emit('open');
+      const names = () => sockets[0].sent.filter(f => f.name === 'sleep-wake:flag').map(f => f.type);
+      assert.deepStrictEqual(names(), ['subscribe']);
+      const first = effect(() => { flag.get(); });
+      first.stop();
+      // The zero-subscriber hook waits a microtask so a reader that returns in the
+      // same turn keeps the subscription.
+      const second = effect(() => { flag.get(); });
+      await Promise.resolve();
+      assert.deepStrictEqual(names(), ['subscribe']);
+      second.stop();
+      await Promise.resolve();
+      assert.deepStrictEqual(names(), ['subscribe', 'unsubscribe']);
+      const third = effect(() => { flag.get(); });
+      assert.deepStrictEqual(names(), ['subscribe', 'unsubscribe', 'subscribe']);
+      third.stop();
+    } finally {
+      flag.stop();
+      transport.close();
+      _clearTransport();
+      globalThis.WebSocket = origWebSocket;
+    }
+  });
+
   it('rejects .set with non-finite numbers (NaN, Infinity) with a structured error and warning', async () => {
     const http = await import('node:http');
     const { connectLive, liveSignal: clientLiveSignal } = await import('kensington/live');

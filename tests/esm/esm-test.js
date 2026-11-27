@@ -2211,7 +2211,7 @@ describe('signal', () => {
   // unsubscribed server-side and missed every future broadcast. The symptom
   // was "remote updates land until the first time the rendering chain drops
   // and reattaches; after that the cell shows stale data until reload."
-  it('_onFirstSubscriber fires on 0 → 1 via .get() inside an effect', () => {
+  it('_onFirstSubscriber fires on 0 → 1 via .get() inside an effect', async () => {
     const s = signal('a');
     let firstCount = 0;
     let zeroCount = 0;
@@ -2222,13 +2222,15 @@ describe('signal', () => {
     assert.strictEqual(firstCount, 1, 'first subscriber via .get() must fire _onFirstSubscriber');
     // Drop the only subscriber.
     eff.stop();
+    // The zero hook waits a microtask so a rerun that drops and rereads its sources is not seen.
+    await Promise.resolve();
     assert.strictEqual(zeroCount, 1, 'last subscriber leaving must fire _onZeroSubscribers');
     // Re-add via .get() inside a fresh effect. Hook must fire again.
     const eff2 = effect(() => { s.get(); });
     assert.strictEqual(firstCount, 2, 'resubscribe via .get() must fire _onFirstSubscriber');
     eff2.stop();
   });
-  it('_onFirstSubscriber fires on 0 → 1 via .get() inside a computed', () => {
+  it('_onFirstSubscriber fires on 0 → 1 via .get() inside a computed', async () => {
     const s = signal(0);
     let firstCount = 0;
     let zeroCount = 0;
@@ -2241,6 +2243,7 @@ describe('signal', () => {
     // Tear down the chain. The computed should sleep, releasing s.
     eff.stop();
     c = null;
+    await Promise.resolve();
     assert.strictEqual(zeroCount, 1);
     // Build a fresh chain. Resubscribe through .get() must re-fire the hook.
     const c2 = computed(() => s.get() + 1);

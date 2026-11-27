@@ -153,6 +153,8 @@ class ClientTransport {
     // alongside the existing while-disconnected buffer. _resumeSend() flushes.
     // Internal test hook only.
     this.sendPaused = false;
+    // Names with a server-side subscription wanted. See requestSubscription().
+    this.remoteSubscribed = new Set();
     // Set by attachFocusListeners() when running in a browser with
     // reconnect.onFocus enabled. Tracked so close() knows whether there is
     // anything to remove.
@@ -199,7 +201,7 @@ class ClientTransport {
       // with a snapshot containing the current value, which we apply via
       // `_setFromRemote` (no re-broadcast). Re-send the persist flag too so
       // the server can re-record policy after a restart.
-      for (const name of this.signals.keys()) {
+      for (const name of this.remoteSubscribed) {
         this.rawSendOnSocket(ws, buildSubscribeMsg(name, this.persistFlags.get(name) === true));
       }
       // Flush writes queued while disconnected before exposing `connected`.
@@ -285,8 +287,8 @@ class ClientTransport {
     // entries were just rejected; replaying them on reconnect would land
     // a write whose .catch already reported failure, leaving the user with
     // a "rejected" Promise that nevertheless succeeded server-side.
-    // Re-subscribes (MSG_SUBSCRIBE / MSG_UNSUBSCRIBE) survive so the
-    // post-reconnect re-subscribe flow keeps working.
+    // Subscription frames never sit in this queue. The open handler
+    // re-subscribes from `remoteSubscribed` instead.
     this.outbound = this.outbound.filter(msg => msg.type !== MSG_SET);
   }
 
@@ -507,16 +509,38 @@ class ClientTransport {
     // apply it via `_setFromRemote`.
     sig._onZeroSubscribers = () => {
       if (!this.signals.has(name)) { return; } // already explicitly stopped
-      this.send({ type: MSG_UNSUBSCRIBE, name });
+      this.releaseSubscription(name);
     };
     sig._onFirstSubscriber = () => {
       if (!this.signals.has(name)) { return; }
-      this.send(buildSubscribeMsg(name, this.persistFlags.get(name) === true));
+      this.requestSubscription(name);
     };
 
     this.signals.set(name, sig);
-    this.send(buildSubscribeMsg(name, persist));
+    this.requestSubscription(name);
     return sig;
+  }
+
+  // `remoteSubscribed` holds the names the server should broadcast to this
+  // client. Subscription frames go out only when that set changes and the
+  // socket is open. While the socket is down nothing is queued, because the
+  // open handler subscribes every name in the set. Queuing as well would make
+  // the server send one snapshot per duplicate frame.
+  requestSubscription(name) {
+    if (this.remoteSubscribed.has(name)) { return; }
+    this.remoteSubscribed.add(name);
+    this.sendSubscriptionFrame(buildSubscribeMsg(name, this.persistFlags.get(name) === true));
+  }
+
+  releaseSubscription(name) {
+    if (!this.remoteSubscribed.delete(name)) { return; }
+    this.sendSubscriptionFrame({ type: MSG_UNSUBSCRIBE, name });
+  }
+
+  sendSubscriptionFrame(msg) {
+    if (this.ws !== null && this.ws.readyState === 1) {
+      this.rawSendOnSocket(this.ws, msg);
+    }
   }
 
   // Both write forms validate and apply optimistically before waiting for a verdict.
@@ -604,8 +628,8 @@ class ClientTransport {
       this.signals.delete(name);
       this.lastSeen.delete(name);
       this.initialValues.delete(name);
+      this.releaseSubscription(name);
       this.persistFlags.delete(name);
-      this.send({ type: MSG_UNSUBSCRIBE, name });
     }
   }
 
