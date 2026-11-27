@@ -29,7 +29,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Failed renders release bindings that were already installed on the abandoned subtree.
 - Missing validation warning messages in Firefox.
 - A content binding whose marker comments were removed by other code now skips its update instead of throwing.
+- `require('kensington')` no longer throws `Invalid URL` under jsdom when `document.baseURI` is `about:blank`, as in jest-environment-jsdom.
 - `set-in-computed` is no longer raised for a write from an effect created inside a computed. `effect-in-computed` already names that mistake.
+- The CommonJS build no longer requires `url`, so `require('kensington')` can be bundled for the browser.
 - Stale files from earlier builds no longer ship in `cjs/`.
 
 ## [2.0.0-signals.30] - 2026-10-26
