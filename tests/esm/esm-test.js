@@ -4770,6 +4770,67 @@ describe('sibling keyed computed first-run owner registration', () => {
   });
 });
 
+describe('out-of-scope warning for run-local derivations', () => {
+  // An unkeyed transform created in the same row or computed run as the keyed signal it
+  // reads is swept with that run, so it cannot outlive the signal. It must not warn.
+  beforeEach(() => { _resetWarningThrottle(); });
+
+  /**
+   * @param {() => void} fn
+   * @returns {string[]}
+   */
+  function outOfScopeWarnings(fn) {
+    const warns = [];
+    const origWarn = console.warn;
+    console.warn = msg => warns.push(String(msg));
+    try {
+      fn();
+    } finally {
+      console.warn = origWarn;
+    }
+    return warns.filter(w => /subscribed to from outside its owning scope/.test(w));
+  }
+
+  it('does not warn for an unkeyed transform of a keyed row signal passed to a tag', () => {
+    const oos = outOfScopeWarnings(() => {
+      const items = signal([{ id: 'a', name: 'Apple' }, { id: 'b', name: 'Bagel' }]);
+      const list = items.mapWithKey('id', item => {
+        const selected = signal(false, 'selected');
+        const label = selected.transform(on => on ? `* ${item.name}` : item.name);
+        return t.li({ onclick: () => selected.set(on => !on) }, label);
+      });
+      String(t.ul(list));
+    });
+    assert.deepStrictEqual(oos, []);
+  });
+
+  it('does not warn for an unkeyed transform of a keyed signal read in the same computed run', () => {
+    const oos = outOfScopeWarnings(() => {
+      const outer = computed(() => {
+        const expanded = signal(false, 'run-local-expanded');
+        return expanded.transform(open => open ? 'open' : 'closed').get();
+      });
+      outer.get();
+    });
+    assert.deepStrictEqual(oos, []);
+  });
+
+  it('still warns when a computed outside the owning row reads a keyed row signal', () => {
+    const oos = outOfScopeWarnings(() => {
+      const leaked = [];
+      const items = signal([{ id: 'a' }]);
+      const list = items.mapWithKey('id', item => {
+        const selected = signal(false, 'selected');
+        leaked.push(selected);
+        return t.li(item.id);
+      });
+      String(t.ul(list));
+      computed(() => leaked[0].get()).get();
+    });
+    assert.ok(oos.length > 0, 'expected an out-of-scope warning');
+  });
+});
+
 describe('suppressReactiveCheck save/restore around inner Signal creation', () => {
   // Regression. The `computed()` factory used to unconditionally clear
   // suppressReactiveCheck at the end of its inner Signal construction,

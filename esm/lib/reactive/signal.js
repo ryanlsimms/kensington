@@ -322,13 +322,19 @@ function stopRunResources(resources) {
   for (let i = resources.length - 1; i >= 0; i--) { resources[i].stop(); }
 }
 
-function subscribesWithinRun(resource) {
-  const owner = runOwners.get(resource);
+// True when the running computed is `owner` or was created inside it, following run-local
+// and keyed ownership links outward. Such a consumer is swept with `owner`, so it cannot
+// outlive the primitives `owner` holds.
+function currentComputedIsWithin(owner) {
   for (let consumer = state.currentComputed; consumer;) {
     if (consumer === owner) { return true; }
     consumer = runOwners.get(consumer) ?? state.keyedScopeOwners.get(consumer);
   }
   return false;
+}
+
+function subscribesWithinRun(resource) {
+  return currentComputedIsWithin(runOwners.get(resource));
 }
 
 export default class Signal {
@@ -380,17 +386,15 @@ export default class Signal {
         }
       }
       const ownerSig = state.keyedScopeOwners.get(this);
-      // Sibling keyed primitives (created inside the same owner scope) read each other safely.
-      // Their lifetime is tied to the same owner, so a drop affects both together. The warning
-      // is for genuinely out-of-scope references held outside the owner's sweep.
-      const subscriberOwner = state.currentComputed === null
-        ? undefined
-        : state.keyedScopeOwners.get(state.currentComputed);
+      // Primitives created inside the same owner scope read each other safely. That covers
+      // keyed siblings and unkeyed run-local derivations such as `local.transform(fn)` in a
+      // mapWithKey row. Their lifetime is tied to the same owner, so a drop affects both
+      // together. The warning is for genuinely out-of-scope references held outside the
+      // owner's sweep.
       if (
         ownerSig !== undefined
-        && state.currentComputed !== ownerSig
-        && subscriberOwner !== ownerSig
         && !state.currentEffect._isInternal
+        && !currentComputedIsWithin(ownerSig)
       ) {
         throttledWarn(
           'out-of-scope-reactive-reference',
