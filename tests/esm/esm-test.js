@@ -2435,9 +2435,11 @@ describe('signal.mapWithKey', () => {
       }
       await new Promise(resolve => { setTimeout(resolve, 0); });
       globalThis.gc();
-      console.log(refs.filter(ref => ref.deref() !== undefined).length);
+      console.log('alive=' + refs.filter(ref => ref.deref() !== undefined).length);
     `;
-    const alive = await new Promise((resolve, reject) => {
+    // The count is printed as part of a string, since a runner that forces color, as an IDE can,
+    // colors a number that console.log prints on its own.
+    const output = await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, ['--expose-gc', '--input-type=module', '--eval', source], {
         stdio: ['ignore', 'pipe', 'pipe'],
       });
@@ -2448,14 +2450,15 @@ describe('signal.mapWithKey', () => {
       child.on('error', reject);
       child.on('close', code => {
         if (code === 0) {
-          resolve(Number(stdout.trim().split('\n').pop()));
+          resolve(stdout);
         } else {
           reject(new Error(`child exited ${code}\n${stderr}`));
         }
       });
     });
+    const alive = Number(/alive=(\d+)/.exec(output)?.[1]);
     // Only the four records on the list now are still held.
-    assert.ok(alive <= 4, `${alive} of 200 records still alive`);
+    assert.ok(alive <= 4, `${alive} of 200 records still alive. Output:\n${output}`);
   });
 
   it('sleeps row builders with the list, revives on reads, and disposes on stop', () => {
