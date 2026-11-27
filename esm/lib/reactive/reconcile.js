@@ -236,6 +236,11 @@ function reconcileChildren(parent, endAnchor, items, oldChildren, renderOptions,
 // keymap path at the bottom. Hot paths (no change, swap, contiguous insert, contiguous
 // remove, head-to-tail move) finish without building the keymap.
 export function reconcile(parent, startAnchor, endAnchor, newItems, renderOptions) {
+  // Code that set textContent or innerHTML on the parent removed the anchors. The slot is gone, so
+  // there is nowhere to write, and walking from a detached anchor would throw.
+  if (startAnchor.parentNode !== parent || endAnchor.parentNode !== parent) {
+    return;
+  }
   const items = filterRenderable(flattenIfNeeded(newItems));
 
   // Clear fast path. One TreeWalker plus Range.deleteContents beats a per-row remove loop

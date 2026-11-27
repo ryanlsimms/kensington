@@ -4878,6 +4878,40 @@ describe('out-of-scope warning for run-local derivations', () => {
   });
 });
 
+describe('content binding whose markers were removed', () => {
+  it('skips its update instead of throwing after other code replaced the parent content', async () => {
+    const source = `
+      const { JSDOM } = await import('jsdom');
+      const dom = new JSDOM('<!doctype html><html><body></body></html>');
+      for (const name of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'Comment', 'Text', 'DocumentFragment', 'MutationObserver']) {
+        globalThis[name] = name === 'window' ? dom.window : dom.window[name];
+      }
+      const { applyPendingReactiveUpdates, signal, t } = await import('kensington');
+      const message = signal('hello');
+      const element = t.p([t.b('Hi '), message]).toElement();
+      document.body.append(element);
+      element.textContent = 'overwritten';
+      message.set('world');
+      applyPendingReactiveUpdates();
+      await new Promise(resolve => { setTimeout(resolve, 0); });
+      console.log(element.textContent);
+    `;
+    const result = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--input-type=module', '--eval', source], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => { resolve({ code, stdout, stderr }); });
+    });
+    assert.strictEqual(result.code, 0, result.stderr);
+    assert.strictEqual(result.stdout.trim(), 'overwritten');
+  });
+});
+
 describe('suppressReactiveCheck save/restore around inner Signal creation', () => {
   // Regression. The `computed()` factory used to unconditionally clear
   // suppressReactiveCheck at the end of its inner Signal construction,
