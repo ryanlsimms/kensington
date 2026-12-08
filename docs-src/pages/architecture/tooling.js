@@ -97,7 +97,7 @@ return new Proxy(this, {
         t.code('__slim__'),
         ' and ',
         t.code('camelCaseNames'),
-        ', and the devtools and stack-filter modules become no-op stubs. The entry point stays ',
+        ', and the inspect hook and stack-filter modules become no-op stubs. The entry point stays ',
         loc('esm/index.js'),
         ', so the swap is invisible to consumers.',
       ]),

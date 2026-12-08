@@ -11,7 +11,6 @@ export function layout(body) {
       t.script({ type: 'importmap' }, JSON.stringify({
         imports: {
           kensington: '/esm/index.js',
-          'kensington/devtools': '/esm/devtools.js',
           '#kensington': '/shared/template-engine.js',
         },
       })),

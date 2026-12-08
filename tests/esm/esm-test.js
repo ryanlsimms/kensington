@@ -32,6 +32,7 @@ import {
   _enterConnectedCallback,
   _exitConnectedCallback,
   _internalEffect,
+  _peek,
 } from '../../esm/lib/reactive/signal.js';
 import { _resetWarningThrottle } from '../../esm/lib/reactive/warnings.js';
 import { attributesArrayFromObject } from '../../esm/lib/render/attributes.js';
@@ -1942,7 +1943,8 @@ describe('slim build', () => {
 describe('bundle sizes', () => {
   const BUDGETS = [
     { path: '../../dist/kensington.min.js', maxKb: 200 },
-    // 76 since the reactive fixes (shared sleep stack, run-scope check).
+    // 76 since the reactive fixes (shared sleep stack, run-scope check), the Signal methods inspect
+    // reads (_setInternal, _inspectMeta, _inspectRead), and structured warning details.
     { path: '../../dist/kensington.slim.min.js', maxKb: 76 },
   ];
   for (const { path, maxKb } of BUDGETS) {
@@ -2582,6 +2584,21 @@ describe('signal.mapWithKey', () => {
       const tags = rows.mapWithKey(r => r.id, r => t.li(r.label)).get();
       assert.strictEqual(tags.filter(Boolean).length, 1);
       assert.match(errors.join('\n'), /duplicate-key|same key/i);
+    } finally {
+      console.error = origError;
+    }
+  });
+  it('keeps the first of two items whose key is the same object with no toString', () => {
+    _resetWarningThrottle();
+    const errors = [];
+    const origError = console.error;
+    console.error = msg => errors.push(msg);
+    try {
+      const key = Object.create(null);
+      const rows = signal([{ id: key, label: 'a' }, { id: key, label: 'b' }]);
+      const tags = rows.mapWithKey(r => r.id, r => t.li(r.label)).get();
+      assert.strictEqual(tags.filter(Boolean).length, 1);
+      assert.match(errors.join('\n'), /same key \(\[object\]\)/);
     } finally {
       console.error = origError;
     }
@@ -4785,6 +4802,25 @@ describe('reactive context warnings', () => {
       console.error = origErr;
     }
   });
+
+  it('.transform() inside an effect names .transform() in its warning, not computed()', () => {
+    _resetWarningThrottle();
+    const errs = [];
+    const origErr = console.error;
+    console.error = msg => errs.push(String(msg));
+    try {
+      const items = signal([1, 2]);
+      const handle = effect(() => {
+        items.transform(list => list.length);
+      });
+      handle.stop();
+      const joined = errs.join('\n');
+      assert.match(joined, /\.transform\(\) called inside an effect callback/);
+      assert.doesNotMatch(joined, /computed\(\) called inside/);
+    } finally {
+      console.error = origErr;
+    }
+  });
 });
 
 describe('sibling keyed computed first-run owner registration', () => {
@@ -4912,6 +4948,56 @@ describe('content binding whose markers were removed', () => {
     });
     assert.strictEqual(result.code, 0, result.stderr);
     assert.strictEqual(result.stdout.trim(), 'overwritten');
+  });
+});
+
+describe('signal from an older runtime copy', () => {
+  it('binds, updates, and serializes a signal that lacks the newer internal accessors', async () => {
+    // A runtime from the previous release shares reactive state with this one but its Signal
+    // has no _readInternal or _setInternal. Hiding them on an instance gives the renderer the
+    // same surface. The inspect accessors stay because this instance's own methods use them.
+    const source = `
+      const { JSDOM } = await import('jsdom');
+      const dom = new JSDOM('<!doctype html><html><body></body></html>');
+      for (const name of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'Comment', 'Text', 'DocumentFragment', 'MutationObserver']) {
+        globalThis[name] = name === 'window' ? dom.window : dom.window[name];
+      }
+      const { applyPendingReactiveUpdates, signal, t } = await import('kensington');
+      function olderSignal(initial) {
+        return Object.assign(signal(initial), { _readInternal: undefined, _setInternal: undefined });
+      }
+      const text = olderSignal('a');
+      const cls = olderSignal('x');
+      const title = olderSignal('p');
+      const element = t.div({ class: cls, prop: { title } }, text).toElement();
+      document.body.append(element);
+      const lines = [element.textContent + ' ' + element.className + ' ' + element.title];
+      text.set('b');
+      cls.set('y');
+      title.set('q');
+      applyPendingReactiveUpdates();
+      await new Promise(resolve => { setTimeout(resolve, 0); });
+      lines.push(element.textContent + ' ' + element.className + ' ' + element.title);
+      lines.push(t.div({ class: cls }, text).toString());
+      console.log(lines.join('|'));
+    `;
+    const result = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--input-type=module', '--eval', source], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => { resolve({ code, stdout, stderr }); });
+    });
+    assert.strictEqual(result.code, 0, result.stderr);
+    assert.strictEqual(result.stdout.trim(), 'a x p|b y q|<div class="y">b</div>');
+  });
+
+  it('_peek reads a signal without the inspect accessors through its public value', () => {
+    assert.deepStrictEqual(_peek({ value: 3 }), { value: 3, stale: false });
   });
 });
 

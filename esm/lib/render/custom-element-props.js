@@ -1,3 +1,4 @@
+import { libraryThen, libraryTimeout } from '../inspect/hook.js';
 import { clearPendingUpgrade, connectTracked, hasLostBrowsingContext, isConnectedToDom,
   observeDomRoot, stopLostBrowsingContext, stopTracked } from '../reactive/dom-tracker.js';
 import { getSharedReactiveState } from '../reactive/shared-state.js';
@@ -14,7 +15,8 @@ const { watchedNodes, registrations } = state;
 
 function scheduleCheck() {
   if (state.timer !== undefined || watchedNodes.size === 0) { return; }
-  state.timer = setTimeout(() => {
+  // kensington's own timer and promise callbacks are never async work of the app's running effect.
+  state.timer = libraryTimeout(() => {
     state.timer = undefined;
     for (const [ref, listeners] of watchedNodes) {
       const binding = ref.deref();
@@ -39,7 +41,7 @@ function onDefinition(registry, name, ref) {
   if (!listeners) {
     listeners = new Set();
     names.set(name, listeners);
-    registry.whenDefined(name).then(() => {
+    libraryThen(registry.whenDefined(name), () => {
       names.delete(name);
       // Let same-turn removal reach the DOM tracker before replaying properties.
       queueMicrotask(() => {

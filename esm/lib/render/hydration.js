@@ -1,4 +1,5 @@
 import LiteralTag from '../../tag-classes/literal-tag.js';
+import { noteHydrated } from '../inspect/hook.js';
 import {
   _disposeHydrationScope,
   _enterHydrationScope,
@@ -219,6 +220,7 @@ function commitHydration(prepared) {
     if (!script.isConnected || !firstMount.isConnected) {
       throw new Error('mount point was removed before hydration could commit');
     }
+    noteHydrated(name, mountEls, newNodes);
     firstMount.replaceWith(...newNodes);
     mountEls.slice(1).forEach(el => el.remove());
     script.remove();

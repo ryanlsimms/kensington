@@ -1,3 +1,4 @@
+import { recordWarning } from '../inspect/hook.js';
 import filterStack from '../util/filter-stack.js';
 import { getSharedReactiveState } from './shared-state.js';
 
@@ -13,7 +14,9 @@ const state = getSharedReactiveState('warnings', () => ({
 
 const WARN_THROTTLE_MS = 1000;
 
-export function throttledError(key, msg) {
+// `data` carries a warning's details as fields, so inspect shows them without parsing `msg`.
+export function throttledError(key, msg, run, data) {
+  recordWarning(key, msg, run, data);
   const now = Date.now();
   if (now - (state.warnLastSeen.get(key) ?? 0) >= WARN_THROTTLE_MS) {
     state.warnLastSeen.set(key, now);
@@ -26,7 +29,8 @@ export function throttledError(key, msg) {
   }
 }
 
-export function throttledWarn(key, msg) {
+export function throttledWarn(key, msg, run, data) {
+  recordWarning(key, msg, run, data);
   const now = Date.now();
   if (now - (state.warnLastSeen.get(key) ?? 0) >= WARN_THROTTLE_MS) {
     state.warnLastSeen.set(key, now);
@@ -47,6 +51,19 @@ function isPrimitiveValue(v) {
   return v === null || v === undefined || (typeof v !== 'object' && typeof v !== 'function');
 }
 
+/**
+ * A key as text for a warning. An object key is not turned into text, since that can run app code
+ * or throw, as a key made with Object.create(null) does, and a warning must never throw.
+ * @param {unknown} key
+ * @returns {string}
+ */
+export function keyText(key) {
+  if (key !== null && (typeof key === 'object' || typeof key === 'function')) {
+    return '[object]';
+  }
+  return String(key);
+}
+
 function formatInitialValue(v) {
   if (v === null) { return 'null'; }
   if (v === undefined) { return 'undefined'; }
@@ -64,16 +81,18 @@ function formatInitialValue(v) {
 export function warnKeyedInitialMismatch(key, originalInitial, newInitial) {
   if (!isPrimitiveValue(originalInitial) || !isPrimitiveValue(newInitial)) { return; }
   if (Object.is(originalInitial, newInitial)) { return; }
-  const seenKey = `keyed-initial:${String(key)}`;
+  const seenKey = `keyed-initial:${keyText(key)}`;
   if (state.warnedKeyedInitialMismatches.has(seenKey)) { return; }
   state.warnedKeyedInitialMismatches.add(seenKey);
   throttledWarn(
     'keyed-signal-initial-mismatch',
-    `kensington: signal(initial, '${String(key)}') was called multiple times with different primitive initial values `
+    `kensington: signal(initial, '${keyText(key)}') was called multiple times with different primitive initial values `
     + `(first: ${formatInitialValue(originalInitial)}, then: ${formatInitialValue(newInitial)}). `
     + 'The second caller\'s initial is ignored; the existing keyed signal is returned with its current value. '
     + 'If this is intentional (a key reused across re-runs of one computed), pass the same initial. '
     + 'If not, check for an accidental key collision.',
+    undefined,
+    { key: keyText(key), first: formatInitialValue(originalInitial), then: formatInitialValue(newInitial) },
   );
 }
 

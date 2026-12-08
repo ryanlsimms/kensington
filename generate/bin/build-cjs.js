@@ -6,7 +6,9 @@ import { rollup } from 'rollup';
 const root = path.resolve(import.meta.dirname, '../..');
 
 const result = await rollup({
-  input: [path.resolve(root, 'esm/index.js')],
+  // The Inspect registration entry is also exposed as `require('kensington/inspect')`
+  // and shares the CommonJS runtime's reactive modules.
+  input: [path.resolve(root, 'esm/index.js'), path.resolve(root, 'esm/inspect-register.js')],
   onwarn(warning, warn) {
     if (warning.code === 'MISSING_EXPORT') {return;}
     warn(warning);

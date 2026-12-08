@@ -12,8 +12,10 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -146,20 +148,19 @@ describe('reactive-state sharing across package entry points', () => {
     ['minified slim dist', distSlimMin],
   ]) {
     it(`${name} loads as a standalone file`, () => {
-      const fixturePath = fileURLToPath(
-        new URL(`./standalone-${name.replaceAll(' ', '-')}.generated.mjs`, import.meta.url),
-      );
-      writeFileSync(fixturePath, readFileSync(distEntry));
+      const dir = mkdtempSync(join(tmpdir(), 'kensington-standalone-'));
       try {
+        const fixturePath = join(dir, 'standalone.mjs');
+        writeFileSync(fixturePath, readFileSync(distEntry));
         const fixtureUrl = pathToFileURL(fixturePath).href;
         execFileSync(process.execPath, [
           '--input-type=module',
           '-e',
           `const { t } = await import(${JSON.stringify(fixtureUrl)}); `
             + `if (t.div('standalone').toString() !== '<div>standalone</div>') process.exit(1);`,
-        ]);
+        ], { cwd: dir });
       } finally {
-        rmSync(fixturePath, { force: true });
+        rmSync(dir, { recursive: true, force: true });
       }
     });
   }

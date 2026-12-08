@@ -1,6 +1,5 @@
 import { t } from 'kensington';
 
-import { devtoolsMock } from '../../components/devtools-mock.js';
 import { apiTable } from '../../components/table.js';
 import { code, ideMock, panels } from '../../components/ui.js';
 
@@ -167,17 +166,6 @@ export default [
       },
     ]),
 
-    t.h3({ id: 'devtools-panel' }, 'DevTools panel'),
-    code('javascript', `import 'kensington/devtools';`),
-    devtoolsMock(),
-    t.p([
-      'A floating overlay that tracks every signal, effect, and DOM binding live. Click the ',
-      t.strong('K'),
-      ' badge in the bottom-right corner to open it. Guard the import so it does not run in production. See ',
-      t.a({ href: '?page=reactivity#devtools' }, 'Devtools'),
-      ' on the Reactive data page for setup options and a full tab reference.',
-    ]),
-
     t.h3({ id: 'server-packages' }, 'Server packages'),
     t.p([
       'Drop-in view rendering for Express and Fastify. Each package attaches a ',
@@ -211,15 +199,16 @@ export default [
     t.p([
       'Kensington ships an ',
       t.code('AGENTS.md'),
-      ' file at the package root. It is a compact, single-file reference of the full API: ',
-      'method signatures, attribute rules, constructor options, TypeScript types, the CLI, and working examples. ',
-      'AI coding assistants can read it to answer questions and generate accurate Kensington code.',
+      ' file at the package root. It holds the rules almost every task needs, plus lookup tables by task, ',
+      'symptom, warning code, and API name that point to small topic files under ',
+      t.code('agent-docs/'),
+      '. An AI coding assistant reads it first and then opens only the file a task needs.',
     ]),
     t.h4('Using it'),
     t.p([
       'Most AI editors and assistants let you add files as context. Point yours at ',
       t.code('AGENTS.md'),
-      ' and it will have everything it needs to work with Kensington correctly:',
+      ' and it will find the rest from there:',
     ]),
     t.ul([
       t.li([
@@ -238,8 +227,21 @@ export default [
       ]),
       t.li([
         t.strong('Any chat interface'),
-        ': paste the contents directly into the conversation before asking questions about Kensington.',
+        ': paste the contents into the conversation, then paste the topic file it points to.',
       ]),
+    ]),
+    t.h4('Debugging with inspect'),
+    t.p([
+      'Kensington also includes inspection tools built for AI agents. From a test, the browser console, or a ',
+      'terminal, an agent can read the reactive graph as plain text, ask why an element does not update with ',
+      t.code('inspect.why()'),
+      ', and look for leaks nobody has reported yet with ',
+      t.code('inspect.repeat()'),
+      '. ',
+      t.code('AGENTS.md'),
+      ' tells agents when and how to use them. See ',
+      t.a({ href: '?page=reactivity#inspect' }, 'Inspect'),
+      ' on the Reactive data page.',
     ]),
   ]);
 }

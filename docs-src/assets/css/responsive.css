@@ -66,14 +66,6 @@
     color: var(--color-muted);
   }
 
-  .devtools-mock table { display: table; }
-  .devtools-mock thead { all: revert; display: table-header-group; }
-  .devtools-mock tr { display: table-row; border-bottom: none; margin-bottom: 0; }
-  .devtools-mock th,
-  .devtools-mock td { display: table-cell; text-align: left; border-bottom: none; }
-  .devtools-mock td::before { content: none; }
-  .devtools-mock td:first-child { width: revert; }
-
   .menu-toggle-label {
     display: flex;
     align-items: center;

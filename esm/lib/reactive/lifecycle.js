@@ -1,4 +1,4 @@
-import { markNextEffectAsBinding, notifyEffectElement } from './devtools.js';
+import { describeNextEffect, followCallback } from '../inspect/hook.js';
 import { hasLostBrowsingContext, isConnectedToDom, stopLostBrowsingContext, trackForConnect,
   trackForStop, untrackForStop } from './dom-tracker.js';
 import {
@@ -20,11 +20,10 @@ function callSafely(fn) {
  * on re-insertion. The caller wires signal effects via `signalEffect`, then calls `finalize`
  * once with the connect/disconnect callback arrays.
  */
-export function createLifecycle({ element, persist }) {
+export function createLifecycle({ element, persist, origin }) {
   // Store binding handles directly. One disconnect callback manages all handles,
   // avoiding per-binding lifecycle registrations and teardown closure chains.
   const effects = [];
-  const devIds = [];
   const elementRef = new WeakRef(element);
   let stopped = false;
   let paused = false;
@@ -56,18 +55,27 @@ export function createLifecycle({ element, persist }) {
      * persist is true, otherwise it stops permanently on removal.
      */
     signalEffect(sig, apply, label) {
-      markNextEffectAsBinding(label);
       // Binding effects subscribe to exactly one signal. The value is sent into `apply`.
       // _bindingEffect skips the track()/_reads/_cleanups machinery, so re-running on
       // signal change avoids an unsubscribe/resubscribe pair per fire.
-      const eff = _bindingEffect(sig, val => {
+      // Returns false when it wrote nothing, so inspect does not record a value the page never got.
+      // Inspect describes a binding by its element and the attribute, prop, or content
+      // slot it writes, from before its first run, so a first run that throws still names
+      // them. The meta only exists while kensington/inspect is active. `origin` is where
+      // the app created the tag, which names the binding's line.
+      const eff = _bindingEffect(sig, describeNextEffect(val => {
         const el = elementRef.deref();
-        if (!el) { eff.stop(); return; }
-        if (hasLostBrowsingContext(el)) { stopLostBrowsingContext(el); return; }
+        if (!el) {
+          eff.stop();
+          return false;
+        }
+        if (hasLostBrowsingContext(el)) {
+          stopLostBrowsingContext(el);
+          return false;
+        }
         apply(el, val);
-      });
-      notifyEffectElement(eff._devId, element);
-      if (eff._devId !== 0) { devIds.push(eff._devId); }
+        return true;
+      }, elementRef, label, undefined, origin));
       lifecycle.ownBinding(eff);
       return eff;
     },
@@ -95,7 +103,9 @@ export function createLifecycle({ element, persist }) {
         }
         if (onCleared) { callSafely(onCleared); }
         for (const fn of disconnectCallbacks) { callSafely(() => fn.call(element, element)); }
-        if (persist) { trackForStop(element, disconnect, devIds); }
+        if (persist) {
+          trackForStop(element, disconnect);
+        }
       }
 
       hasCallbacks = effectCallbacks.length > 0 || disconnectCallbacks.length > 0 || connectCallbacks.length > 0;
@@ -104,11 +114,12 @@ export function createLifecycle({ element, persist }) {
       // Owned effects and connected callbacks can own resources without bindings
       // or explicit disconnected callbacks, so they also need removal tracking.
       if (effects.length > 0 || hasCallbacks) {
-        trackForStop(element, disconnect, devIds);
+        trackForStop(element, disconnect);
       }
 
       if (persist || effectCallbacks.length > 0 || connectCallbacks.length > 0 || onConnect) {
-        trackForConnect(element, () => {
+        // inspect.repeat() counts what the connected callbacks of an element its action made create.
+        trackForConnect(element, followCallback(() => {
           // Mutation records can revisit an element moved within the live document.
           // Keep the current resources until an actual disconnect is observed.
           if (connected || !isConnectedToDom(element)) { return; }
@@ -128,14 +139,13 @@ export function createLifecycle({ element, persist }) {
             effectsStarted = true;
             for (const fn of effectCallbacks) {
               callSafely(() => {
-                const handle = _reactiveRuntime.run(validation, () => _internalEffect(() => {
+                const handle = _reactiveRuntime.run(validation, () => _internalEffect(describeNextEffect(() => {
                   const el = elementRef.deref();
                   if (!el) { handle?.stop(); return; }
                   if (hasLostBrowsingContext(el)) { stopLostBrowsingContext(el); return; }
                   fn.call(el, el);
-                }));
+                }, elementRef, '', fn.name, origin)));
                 lifecycle.ownBinding(handle);
-                notifyEffectElement(handle._devId, element);
               });
             }
           }
@@ -149,7 +159,7 @@ export function createLifecycle({ element, persist }) {
               }
             });
           }
-        }, persist, pendingUpgrade);
+        }), persist, pendingUpgrade);
       }
     },
   };

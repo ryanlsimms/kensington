@@ -1,26 +1,24 @@
-# Hydration and HMR
+# Hydration
 
-Subdoc of the root `AGENTS.md`. Read this when the app uses server-side rendering plus client takeover (`renderForHydration` / `registerComponents`), or when wiring `kensington/vite` for hot-module reload. **Client-only SPAs do not need any of this.** The root file does not cover this material.
+> Use this file when the app renders on the server with `renderForHydration` and takes over on the client with `registerComponents`, wraps that output in a full page, or threads transport, identity, or env into a component. Client-only apps do not need it. Tradeoffs are in [hydration-tradeoffs.md](hydration-tradeoffs.md). HMR is in [hmr.md](hmr.md).
 
-## Summary. Read this first
-
-### When to read which section
+## Where to look
 
 | Task | Section |
 |---|---|
-| Basic SSR + client takeover setup | Hydration |
-| Wrap `renderForHydration` output in a full HTML document | Full page template |
-| Multiple components or multiple mounts on one page | Full page template (see multiple-mounts example) |
-| Thread transport, userId, or other env into a component | Threading external dependencies → Pattern 0. options.context |
-| HMR hot-swap during development | HMR (kensington/vite) |
-| Client-only state (localStorage, draft, random) in an SSR component | Known tradeoffs → Client-only initial state |
-| Edge runtime (Cloudflare Workers, Deno Deploy) — no per-request module state | Known tradeoffs → Stateless edge runtimes |
-| Server and client render visually-identical but structurally-different subtrees | Known tradeoffs → Asymmetric server / client renderers |
-| `fn.name` is empty or minified, component not found on client | Known tradeoffs → fn.name fragility |
+| Basic SSR and client takeover setup | [Hydration](#hydration) |
+| Wrap `renderForHydration` output in a full HTML document | [Full page template](#full-page-template) |
+| Multiple components or multiple mounts on one page | [Full page template](#full-page-template) |
+| Thread transport, userId, or other env into a component | [Pattern 0. options.context](#pattern-0-optionscontext-default) |
+| HMR hot-swap during development | [hmr.md](hmr.md) |
+| Client-only state (localStorage, draft, random) in an SSR component | [hydration-tradeoffs.md](hydration-tradeoffs.md), "Client-only initial state" |
+| Edge runtime (Cloudflare Workers, Deno Deploy) with no per-request module state | [hydration-tradeoffs.md](hydration-tradeoffs.md), "Stateless edge runtimes" |
+| Server and client render subtrees that look the same but differ in structure | [hydration-tradeoffs.md](hydration-tradeoffs.md), "Asymmetric server / client renderers" |
+| `fn.name` is empty or minified, so the component is not found on the client | [hydration-tradeoffs.md](hydration-tradeoffs.md), "`fn.name` is fragile" |
 
 ## Hydration
 
-Hydration is the SSR-then-take-over story: the server renders HTML with `renderForHydration`, the client takes over with `registerComponents`. **Client-only SPAs do not need any of this.** If the server only serves a static shell (or you have no server at all, e.g. a PWA loaded from a service worker cache), build the page in the browser with `tagInstance.toElement()` and append it to `document.body`. `renderForHydration` and `registerComponents` are for the SSR-plus-takeover case only. The Hash router recipe in `agent-docs/examples.md` is the canonical client-only routing pattern.
+Hydration is the SSR-then-take-over story: the server renders HTML with `renderForHydration`, the client takes over with `registerComponents`. **Client-only SPAs do not need any of this.** If the server only serves a static shell (or you have no server at all, e.g. a PWA loaded from a service worker cache), build the page in the browser with `tagInstance.toElement()` and append it to `document.body`. `renderForHydration` and `registerComponents` are for the SSR-plus-takeover case only. The hash router example in [examples/reactive.md](examples/reactive.md#reactive-data-hash-router-as-signals) is the canonical client-only routing pattern.
 
 The same component function runs on server and client unchanged.
 
@@ -185,11 +183,27 @@ registerComponents({ todoList }, { context: env });
 - **Per-request env works the same way.** The server can build a fresh env inside each route handler and pass it; concurrent requests cannot cross-contaminate because the framework holds the per-name context, not user code.
 - **The signature is explicit.** `function todoList(state, env)` declares both inputs. A reader sees the dependency at the function boundary, not by following imports.
 
+#### What goes where
+
+- **`state` (first arg)**: serializable per-request data the client hydrates from. Request id, initial counts, pre-fetched data. Round-trips through JSON. Limited to plain values.
+- **`context` (second arg)**: non-serializable runtime bag. Transport handles, signals, factories, identity. Same shape on both sides, different values. Never serialized.
+
+#### What not to do
+
+- **Do not return `htmlWithDocType` (or any full document) from a component function.** `renderForHydration` stamps a `data-k-mount-target` attribute on the component's root opening tag. That injection fails if the serialized output starts with `<!DOCTYPE` instead of an element tag, and the framework throws with a clear message. The component must return a fragment, such as `t.div`, `t.main`, or `t.section`. Build the full HTML document in the server route and embed `renderForHydration`'s `LiteralTag` output inside `t.body(...)`. Example: `t.body([ component, t.script({ src: '/client.js', type: 'module' }) ])`.
+- **Do not read browser globals (`localStorage`, `sessionStorage`, `location`, `document`, etc.) inside component functions.** Component functions run on the server during `renderForHydration` where those globals don't exist. Read them in the env factory (`makeClientEnv`) and pass the values in through `context`. The component stays pure; the env factory owns all environment access.
+- **Do not pass a runtime bag through `state`.** Signals serialized through `JSON.stringify` lose their methods; the framework fires `renderForHydration "..." N values — Signal will lose its methods` to catch this.
+- **Do not use a `setEnv`/`getEnv` singleton.** Module-mutable state masquerading as a context system. Only works because SSR rendering happens to be synchronous today; one async sneak-in cross-contaminates concurrent requests.
+- **Do not wrap the registered fn in a closure to inject env.** `renderForHydration(state => appPage(env, state), state, 'appPage')` is awkward at the call site and the second arg `context` exists to make it unnecessary.
+- **Do not import runtime data as module-scope state inside component files** (transport handles, identity-derived signals, etc.). The temptation reads as "import what you need." The problem is that the same component file runs on both server and client, and module-scope state in a shared file means concurrent SSR renders share the same instance. Keep `liveSignal` declarations module-scope (the placeholder + lazy-upgrade flow exists for them) and route everything else through the env bag.
+- **Do not `.set()` during SSR.** The `set-during-ssr` warning catches it. If the server needs to push canonical values, do it via the explicit `liveServer.set(name, value)` API outside any render path.
+
+
 #### Legacy patterns (avoid in new code)
 
 Two patterns cover this. **The dual-env-module pattern is the default.** **The wrapper-closure pattern is the escape hatch for per-request env.**
 
-#### Pattern 1. Dual-env module. (Default.)
+#### Pattern 1. Dual-env module. (Legacy.)
 
 A single shared module declares each env key with its server-side and client-side behavior side by side, branched by `isBrowser`. Components import env directly from the module. No wrapper closure at any call site. The component is just `(state) => Tag`.
 
@@ -318,175 +332,3 @@ export function dashboard({ tasks: initialTasks }) {
   return t.div({ class: 'dashboard' }, [/* ... */]);
 }
 ```
-
-### Known tradeoffs
-
-These are deliberate simplicity tradeoffs, not bugs.
-
-**DOM replacement, not true hydration.** `registerComponents` replaces the entire SSR DOM with a fresh `toElement()` call rather than reusing existing nodes. In practice the replacement is imperceptible: `replaceWith()` is synchronous and the visual output is identical. After the client component renders and validates successfully, a transient `<style data-k-ssr>` guard suppresses transitions and animations only for the mount IDs being replaced. Kensington keeps the guard through queued signal updates, connected callbacks, and application mount microtasks, commits all same-frame hydration work in one layout pass, and removes it before paint so later application state changes animate normally. Missing, skipped, and failed mounts retain their SSR DOM without receiving a guard. Dynamically inserted SSR fragments receive their own mount-scoped guard without interrupting motion in components that are already live. If the page's Content Security Policy requires a nonce for inline styles, pass the request's nonce on the client: `registerComponents({ appPage }, { context: env, nonce: cspNonce })`. Kensington applies it to every transient hydration guard created by that registration.
-
-A consequence: **event listeners attached to the SSR DOM do not survive registerComponents.** If you wired a `document.addEventListener` or an `el.addEventListener` directly on an SSR-rendered element, the replaced node is a different element instance and the listener is lost. Two safe places to attach listeners. (1) Inside the component function itself, via `on:` keys or `addConnectedCallback`, so the listener is wired on the freshly-built node. (2) On a parent container that lives outside the renderForHydration mount, so the replacement does not affect it (event delegation works fine because events bubble through the replaced subtree). Document-level handlers (`document.addEventListener('keydown', ...)`) are also safe.
-
-**Non-interactive window.** Between the browser's first paint of the SSR HTML and when the hydration script runs, elements are rendered but not reactive. This is inherent to any SSR-then-hydrate approach.
-
-**Signals created during SSR are not stopped.** `renderForHydration` calls `fn(state)`, which creates signal and computed objects that are never explicitly stopped. They are unreachable after the request and will be garbage collected, but they add memory pressure on high-traffic servers.
-
-**State is plaintext in the page source.** The state passed to `renderForHydration` is embedded as a `<script type="application/json">` tag visible to anyone who views source. Do not pass secrets, tokens, or private data as hydration state. The script tag is removed from the DOM during hydration (each component's tag is deleted right after its SSR target is replaced), so after `registerComponents` runs there is no leftover JSON in the page.
-
-**Client-only initial state. Use `isBrowser` inside the component, not the script tag.** The common need is "render with a value that only the browser knows" — a display name from `localStorage`, the user's preferred timezone via `Intl.DateTimeFormat().resolvedOptions().timeZone`, a draft restored across reload, etc. The right pattern is to read the source-of-truth from inside the component, gated by `isBrowser`. The component runs twice in an SSR flow (once on the server, once on the client after hydration), so the same source code naturally produces the right value on each side:
-
-```javascript
-import { t, isBrowser } from 'kensington';
-
-export function header(state) {
-  const userName = isBrowser
-    ? (localStorage.getItem('userName') ?? state.userName)
-    : state.userName;
-
-  return t.div({ class: 'header' }, [
-    t.span({ class: 'chip-name' }, userName),
-  ]);
-}
-```
-
-The server SSR sends whatever `state.userName` it knows (often an empty string). The client component sees `isBrowser === true`, reads `localStorage`, and the first reactive render shows the right value. The hydration scope reuses keyed signals/computeds keyed off stable identifiers (a user id from a cookie, a document id from the URL), so component state survives the re-render even though the userName differs between server and client paint.
-
-There is a brief window (tens to a hundred milliseconds, depending on network and JS execution time) where the SSR HTML showing the server's empty/default value is visible before `registerComponents` runs. For a display-name chip this flash is usually acceptable. For theme/dark-mode swap, the standard solution is an inline `<head>` script that sets a CSS class or custom property before the document paints; kensington is not involved.
-
-**Do not query or mutate the SSR state `<script>` tags directly.** The attribute shape (`script[type="application/json"][data-k-component="<name>"][data-k-mount="<id>"]`) is internal kensington plumbing and may change between versions. The `<script>` tags are removed from the DOM during hydration, so they are not a stable place to hang user code anyway. If `isBrowser` inside the component does not cover your case, file an issue describing the use case rather than reading or mutating the script tag.
-
-**Smoke-testing rendered output.** Two different attributes show up in the SSR HTML and they are easy to confuse. The visible element a component renders into carries `data-k-mount-target="<id>"`. The companion `<script type="application/json">` tag (used internally to ship initial state and dispatch hydration) carries `data-k-component="<name>"` and `data-k-mount="<id>"`. For a smoke test that "the page is rendering through kensington's hydration pipeline," look for `data-k-mount-target` on visible elements. The component-name attribute is internal and lives on the script tag only.
-
-**`fn.name` is fragile under aggressive minification.** Server code is typically not minified, so `fn.name` is reliable in practice. If server code is bundled and minified, pass an explicit name as the third argument.
-
-**Module-level computeds that are never subscribed to retain their source subscriptions indefinitely.** `computed()` auto-disposes when its last subscriber is removed, but a computed that never gains a subscriber never enters that cycle. Its internal `update` function stays subscribed to its source signals for the lifetime of the module. This is only a concern for computeds declared at module scope that are intentionally read outside a reactive context (e.g. in route handlers or CLI scripts). The fix is to call `.stop()` explicitly when the computed is no longer needed.
-
-**`renderForHydration` returns a `LiteralTag`.** The return value is content-shaped (acceptable wherever a `Content` slot is acceptable), so it splices into a surrounding tag tree as a child. TypeScript users sometimes expect it to return the component's own tag type; it does not. If you need the type for an intermediate variable, import it:
-
-```typescript
-import { renderForHydration, type LiteralTag } from 'kensington';
-
-const header: LiteralTag = renderForHydration(toolbar, state, 'toolbar');
-return t.body([header, /* ... */]);
-```
-
-**Asymmetric server / client renderers under the same component name.** Sometimes the server's rendering needs to differ from the client's — e.g. the server renders from a plain data object with no reactivity, and the client mounts a reactive version backed by a module-level signal registry. `renderForHydration(serverFn, state, 'name')` accepts any function that takes the state and returns a tag tree; `registerComponents({ name: clientFn })` accepts a separate client function under the same name. The two functions must produce visually identical HTML (so the replacement is imperceptible) and both must accept the same `state` argument shape. Useful pattern for stateless edge runtimes (Workers, Deno Deploy) where server-side module-level signals would leak across requests.
-
-Worked example. The server-side state has plain `Ticket` objects (`{ id, status, comments }`). On the client, each ticket's `status` and `comments` are wrapped as signals so live updates can mutate them in place without rebuilding the card. The server renderer reads plain values; the client renderer reads signals.
-
-```javascript
-// shared/ticket-card.js. Same file imported on both sides.
-import { t, isBrowser } from 'kensington';
-
-export function ticketCard(ticket) {
-  // ticket.status is a string on the server, a Signal<string> on the client.
-  // Both forms render the same initial HTML because kensington unwraps signals on .toString().
-  return t.article({ class: ['ticket-card', signalOrValue(ticket.status, s => `status-${s}`)] }, [
-    t.h3(ticket.title),
-    t.div({ class: 'badge' }, signalOrValue(ticket.commentCount ?? 0, n => `${n} comments`)),
-  ]);
-}
-
-// Helper. On the server, the value is plain; transform it directly. On the client, the value
-// is a signal; chain through .transform with a stable key so the derived class is reused.
-function signalOrValue(v, fn) {
-  if (v && typeof v === 'object' && v._isKensingtonSignal) {
-    return v.transform(fn, `${fn.name}-derived`);
-  }
-  return fn(v);
-}
-```
-
-```javascript
-// server.js. Plain ticket objects flow in; no signals.
-import { renderForHydration } from 'kensington';
-import { ticketCard } from './shared/ticket-card.js';
-
-function ticketListForSsr(state) {
-  return t.section(state.tickets.map(ticketCard));
-}
-app.get('/', (req, res) => {
-  res.send(layoutWith(renderForHydration(ticketListForSsr, { tickets: db.allTickets() }, 'ticketList')));
-});
-```
-
-```javascript
-// client.js. Plain tickets from the SSR snapshot get wrapped; signals flow through ticketCard.
-import { registerComponents, signal } from 'kensington';
-import { ticketCard } from './shared/ticket-card.js';
-
-function wrapTicket(t) {
-  return {
-    ...t,
-    status: signal(t.status),
-    commentCount: signal(t.commentCount ?? 0),
-  };
-}
-
-function ticketListForClient(state) {
-  const tickets = signal(state.tickets.map(wrapTicket));
-  startEventSource(tickets);   // SSE handler that mutates per-ticket signals
-  return t.section(tickets.mapWithKey('id', ticketCard));
-}
-
-registerComponents({ ticketList: ticketListForClient });
-```
-
-The card component is shared. The server's `state.tickets` are plain; the client's `state.tickets` get a one-time wrap before being passed to `mapWithKey`. SSE deltas then call `targetTicket.status.set(newStatus)` and the cached card's status binding flips without rebuild. The SSR HTML's status class (`status-open`) matches what the client renderer produces from `signal('open')`, so the replacement is imperceptible.
-
-The wrap-on-client step is the only place where the server and client diverge. `mapWithKey` also handles the plain-object case (SSE deltas that produce a new ticket object at the same id re-run that row's mapFn via the shallow-diff gate), so the per-row-signal wrap is optional. It's useful when you have per-field `.transform()` chains or want independent update granularity per field; skip it if a whole-row replace per SSE frame is fine.
-
-**Server-side mirror of `mapWithKey`: plain `Array.prototype.map`.** The shared `ticketCard` reads either `ticket.status` (string, server) or `ticket.status.get()` (signal, client) via a small `reactive(v, fn, key)` helper. The shared component's list shape, though, is just an iteration. On the server `state.tickets.map(ticketCard)` produces an array of tags directly; on the client `signal.mapWithKey('id', ticketCard)` returns a reactive Tag[] keyed by id. Both feed into the same parent (`t.section(...)`). No special API for "server-side mapWithKey"; the plain `.map()` is correct for the server because the data is immutable for that render.
-
-**Stateless edge runtimes (Cloudflare Workers, Deno Deploy, Vercel edge functions).** These runtimes reuse the module graph across many requests in the same V8 isolate. Module-level mutable state is shared by every request served from that isolate. Concretely. If your module declares `const cellRaw: Map<string, Signal<string>> = new Map()` and the server-side `renderForHydration` code seeds the Map from per-request data, the next request in the same isolate sees the previous request's cells. Two users could cross-contaminate. Rule for SSR on edge runtimes:
-
-- Server-side rendering code must NOT read from or write to module-level signals that hold per-request data. Module-level signals that hold runtime-wide configuration (theme defaults, feature flags) are fine.
-- The component function used for SSR should be a pure function of its `state` argument. It builds a tag tree directly from the data and returns it.
-- The reactive signal registry lives in the BROWSER only. The client bundle creates and seeds it from the SSR state JSON the server embedded.
-- Use the asymmetric pattern above: a pure server function and a reactive client function registered under the same component name.
-
-In a long-lived Node/Bun process, module-level signal registries are fine because the process serves one user (or you've structured the registry per-user). The hazard is specific to runtimes where the same JS context handles many independent requests.
-
-## HMR (`kensington/vite`)
-
-Component HMR is opt-in via the `kensington/vite` subpath export. Add the plugin to a Vite config and matching files get transparent hot-swap of live elements with signal state preserved.
-
-```javascript
-// vite.config.js
-import { defineConfig } from 'vite';
-import { kensingtonHmr } from 'kensington/vite';
-
-export default defineConfig({
-  plugins: [
-    kensingtonHmr({ include: 'src/components/**/*.{js,ts}' }),
-  ],
-});
-```
-
-`include` accepts a glob, an array of globs, or a callback `(server) => glob | globs | null`. The callback form receives the Vite dev-server reference, which lets adapters like `kensington-dev-server` read globs from runtime config (stashed on the dev-server reference after `vite.config.js` has already run).
-
-```bash
-npm install --save-dev acorn magic-string
-```
-
-`acorn` and `magic-string` are optional peer dependencies. They are loaded only when `kensington/vite` is used; the rest of the library does not depend on them.
-
-The plugin parses each matched file, finds component exports, wraps each one with `__kInstrument(name, fn)`, and appends an `import.meta.hot.accept` block calling `hmrReplaceComponent(name, mod.<access>.__kFn)`. Detected export forms (others silently keep no-HMR behaviour):
-
-- `export function NAME(...)`
-- `export const NAME = function|()=>`
-- `export default function NAME(...)`
-- `export default function(...)`              (anonymous, name = file basename)
-- `export default () => ...`                  (name = file basename)
-- `export default NAME`                       (re-export of a local declaration)
-- `export { NAME, NAME2, ... }`               (specifier list of local declarations)
-
-Hot-swaps preserve state through three mechanisms:
-
-1. **Keyed signals and computeds persist across the swap.** A component re-rendered into the same mount keeps its existing per-mount registry. Any `signal(initial, key)` or `computed(fn, key)` call inside the component reuses the existing instance, so user-visible reactive state survives.
-2. **User-visible DOM state is captured and restored.** Focus, text selection, scroll positions, input values, checked/indeterminate, `<select>` value, and `<details>`/`<dialog>` open state all carry over via `preserve-state.js`.
-3. **Effects on the discarded DOM are stopped automatically.** `dom-tracker`'s `MutationObserver` catches the node swap and stops the old element's signal effects without any explicit cleanup.
-
-HMR works for both SSR-hydrated components (registered via `registerComponents`) and client-only components (mounted directly via `.toElement()`). The Vite plugin's apply mode is `'serve'` only, so `vite build` ships the user's original source with no instrumentation.
-
-For Express and Fastify projects there is also a separate package, `kensington-dev-server`, that wires this plugin together with view-morph and CSS HMR through one CLI. See its `AGENTS.md` for usage. Building an HMR setup against `kensington/vite` directly is also fully supported.

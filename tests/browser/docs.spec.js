@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { renderForHydration, signal, t } from 'kensington';
 
 function aiExample(heading) {
-  const source = readFileSync(new URL('../../agent-docs/reactive.md', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../agent-docs/reactive/effects.md', import.meta.url), 'utf8');
   const section = source.split(`#### ${heading}\n`)[1];
   return section.match(/```javascript\n([\s\S]*?)```/)[1].trim();
 }
@@ -46,6 +46,9 @@ test('direct hash loads at its target without animated scrolling', async ({ page
 });
 
 test('pending updates are linked from both sidebars and the documented example works', async ({ page }) => {
+  // Smooth scrolling across two docs pages takes about half the default limit on its own, and
+  // Firefox in a full parallel run can take the rest.
+  test.setTimeout(16000);
   await page.route(/https:\/\/(?:cdn\.jsdelivr\.net|fonts\.googleapis\.com|db\.onlinewebfonts\.com)\//, route => route.abort());
   await page.goto('http://127.0.0.1:4000/?page=api');
   await page.locator('a[href="#api-apply-pending-reactive-updates"]').click();

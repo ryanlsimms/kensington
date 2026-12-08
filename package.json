@@ -5,11 +5,14 @@
   "type": "module",
   "types": "./types.d.ts",
   "sideEffects": [
-    "./esm/devtools.js"
+    "./esm/inspect-register.js",
+    "./cjs/inspect-register.js",
+    "./dist/kensington-inspect.js"
   ],
   "license": "ISC",
   "bin": {
-    "kensington": "bin/html-to-kensington.js"
+    "kensington": "bin/html-to-kensington.js",
+    "kensington-inspect": "bin/kensington-inspect.js"
   },
   "files": [
     "bin",
@@ -20,7 +23,6 @@
     "CHANGELOG.md",
     "types.d.ts",
     "attributes.d.ts",
-    "devtools.d.ts",
     "AGENTS.md",
     "agent-docs"
   ],
@@ -29,8 +31,11 @@
       "attributes": [
         "./attributes.d.ts"
       ],
-      "devtools": [
-        "./devtools.d.ts"
+      "inspect": [
+        "./esm/inspect.d.ts"
+      ],
+      "dist/inspect": [
+        "./esm/inspect.d.ts"
       ],
       "reactive": [
         "./esm/reactive.d.ts"
@@ -46,6 +51,10 @@
     "./dist/min": "./dist/kensington.min.js",
     "./dist/slim": "./dist/kensington.slim.js",
     "./dist/slim/min": "./dist/kensington.slim.min.js",
+    "./dist/inspect": {
+      "types": "./esm/inspect.d.ts",
+      "default": "./dist/kensington-inspect.js"
+    },
     "./attributes": {
       "import": {
         "types": "./attributes.d.ts",
@@ -56,9 +65,15 @@
         "default": "./cjs/attributes.js"
       }
     },
-    "./devtools": {
-      "types": "./devtools.d.ts",
-      "import": "./esm/devtools.js"
+    "./inspect": {
+      "import": {
+        "types": "./esm/inspect.d.ts",
+        "default": "./esm/inspect-register.js"
+      },
+      "require": {
+        "types": "./esm/inspect.d.cts",
+        "default": "./cjs/inspect-register.js"
+      }
     },
     "./vite": {
       "types": "./esm/vite/index.d.ts",
@@ -122,10 +137,11 @@
     "test": "npm run test-esm && npm run test-cjs && npm run test-ts && npm run test-browser && npm run test-cli && npm run test-treeshake && echo 'All tests passed'",
     "test-browser": "npx playwright test --config ./tests/browser/config/playwright.config.js",
     "stop-server": "lsof -ti:3847 | xargs kill 2>/dev/null || true",
-    "test-esm": "node --test \"./tests/esm/esm-test.js\" \"./tests/esm/live-test.js\" \"./tests/esm/pending-updates-test.js\"",
+    "test-esm": "node --test \"./tests/esm/esm-test.js\" \"./tests/esm/live-test.js\" \"./tests/esm/pending-updates-test.js\" \"./tests/esm/agent-docs-test.js\" && npm run test-inspect",
+    "test-inspect": "KENSINGTON_INSPECT=1 node --test \"./tests/esm/inspect-*-test.js\" && KENSINGTON_INSPECT=1 KENSINGTON_INSPECT_QUIET=1 node --test \"./tests/esm/esm-test.js\" \"./tests/esm/live-test.js\" \"./tests/esm/pending-updates-test.js\"",
     "test-cjs": "node --test \"./tests/cjs/cjs-test.js\"",
     "test-node-minimum": "node ./tests/node-minimum-smoke.mjs",
-    "test-ts": "tsc --noEmit -p tests/typescript/tsconfig.json && tsc --noEmit -p tests/typescript/tsconfig.cjs.json && node --test tests/typescript/element-fallbacks-test.js",
+    "test-ts": "tsc --noEmit -p tests/typescript/tsconfig.json && tsc --noEmit -p tests/typescript/tsconfig.cjs.json && tsc -p tests/typescript/tsconfig.inspect-exact.json && node --test tests/typescript/element-fallbacks-test.js",
     "test-cli": "node --test \"./tests/html-to-kensington-test.js\"",
     "test-treeshake": "node --test \"./tests/treeshake/treeshake-test.js\" \"./tests/treeshake/signal-identity-test.js\"",
     "benchmark": "node tests/benchmark.js",

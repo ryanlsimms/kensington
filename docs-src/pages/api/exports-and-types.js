@@ -78,12 +78,25 @@ import { t } from 'https://cdn.jsdelivr.net/npm/kensington/dist/kensington.min.j
         ' path is the documented default.',
       ]),
 
-      t.h3('kensington/devtools'),
+      t.h3('kensington/inspect'),
       t.p([
-        'Side-effect import that enables the in-page devtools panel for inspecting signals, effects, and DOM bindings. Drop into a dev-only entry point. The panel mounts itself on first import.',
+        'Exports ',
+        t.code('inspect()'),
+        ', a read-only plain-text view of the reactive graph for debugging. Also exported from ',
+        t.code('kensington'),
+        '. It is off until ',
+        t.code('KENSINGTON_INSPECT=1'),
+        ' is set in Node or ',
+        t.code('?__kensington_inspect__=1'),
+        ' is in a browser URL. See ',
+        t.a({ href: '?page=reactivity#inspect' }, 'Inspect'),
+        '. The package also installs a ',
+        t.code('kensington-inspect'),
+        ' command that lets a terminal query a live page.',
       ]),
-      code('javascript', `// dev-only entry. Importing for side effects.
-import 'kensington/devtools';`),
+      code('javascript', `import { inspect } from 'kensington/inspect';
+
+console.log(inspect());`),
 
       t.h3('kensington/vite'),
       t.p([

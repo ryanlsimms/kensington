@@ -1,6 +1,6 @@
 # Server frameworks
 
-Subdoc of the root `AGENTS.md`. Read this when wiring kensington into Express, Hono (Node or Bun), Fastify, Elysia, Deno, Node built-in http, or any other server framework. For Express the recommended path is the `kensington-express` package described in the root file.
+> Use this file to wire Kensington into Express, Hono on Node or Bun, Fastify, Elysia, Deno, Node built-in http, or another server framework. For Express, use the [`kensington-express`](#kensington-express-any-express-app) package.
 
 ## Express server with multiple routes
 
@@ -44,7 +44,7 @@ app.listen(3000);
 
 ## Express. Render helper middleware
 
-Prefer the `kensington-express` package introduced in the root AGENTS.md. It provides `res.renderView(pageRenderer, locals)` with default layout, per-route layout override, locals merging, and an optional `htmlValidator` for dev-time markup checks. Hand-rolling render middleware is unnecessary for most apps.
+Prefer the [`kensington-express`](#kensington-express-any-express-app) package described below. It provides `res.renderView(pageRenderer, locals)` with default layout, per-route layout override, locals merging, and an optional `htmlValidator` for dev-time markup checks. Hand-rolling render middleware is unnecessary for most apps.
 
 ## Hono server
 
@@ -148,3 +148,52 @@ http.createServer((req, res) => {
 ```
 
 The only framework-specific bits are the body-parser/middleware and the response method (`res.send`, `c.html`, `reply.send`, `return new Response`). Kensington itself is identical across all of them.
+
+## `kensington-express` (any Express app)
+
+Express middleware that attaches `res.renderView(pageRenderer, locals)` and applies a default layout to every response. Avoids hand-rolling `.toString()` calls and lets you swap layouts per route. **Use this in place of writing your own render middleware.**
+
+```bash
+npm install kensington-express
+```
+
+```js
+import express from 'express';
+import kensingtonView from 'kensington-express';
+import { layout } from './views/layout.js';
+import { homePage } from './views/home.js';
+
+const app = express();
+
+// Note. The argument is an OPTIONS OBJECT (`{ defaultLayout, htmlValidator, buildLocals }`),
+// not the layout function itself. Passing the layout directly silently skips it.
+app.use(kensingtonView({ defaultLayout: layout }));
+
+app.get('/', (req, res) => {
+  // Layout wraps the page; locals are merged in this order:
+  //   req.route, app.locals, res.locals, options.
+  res.renderView(homePage, { title: 'Home', items: [...] });
+});
+
+// Per-route layout override:
+//   res.renderView(adminPage, { layout: adminLayout, title: 'Admin' });
+// Skip the layout for a route:
+//   res.renderView(rawPage, { layout: null });
+```
+
+Both the layout and the page receive the same merged `locals` object (merged from `req.route`, `app.locals`, `res.locals`, and the options passed to `res.renderView`). Whatever you pass to `res.renderView(page, { title, ... })` is available to BOTH `layout(locals, page)` and `page(locals)`. There is no autobinding of well-known keys like `title`; the layout chooses which keys to use (e.g. `t.title(locals.title)`).
+
+The layout has the signature `layout(locals, page)` and calls `page(locals)` to render the content:
+
+```js
+// views/layout.js
+import { t } from 'kensington';
+export function layout(locals, page) {
+  return t.htmlWithDocType({ lang: 'en' }, [
+    t.head([t.title(locals.title)]),
+    t.body([page(locals)]),
+  ]);
+}
+```
+
+Optional `htmlValidator` runs after the response is sent, useful in dev for catching markup issues without blocking the client.

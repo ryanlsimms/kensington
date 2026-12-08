@@ -31,7 +31,6 @@ export function architectureLifecycle() {
       t.h3('Internal state'),
       code('javascript', `export function createLifecycle({ element, persist }) {
   const effects = [];                            // the bound effects themselves
-  const devIds = [];                             // effect IDs for devtools
   const elementRef = new WeakRef(element);       // shared across every signalEffect
 }`),
       t.p([
@@ -48,13 +47,12 @@ export function architectureLifecycle() {
 
       t.h3('signalEffect'),
       code('javascript', `signalEffect(sig, apply, label) {
-  markNextEffectAsBinding(label);                 // devtools: tag as DOM binding
   const eff = _bindingEffect(sig, val => {
     const el = elementRef.deref();
     if (!el) { eff.stop(); return; }              // element collected; self-stop
     apply(el, val);
   });
-  notifyEffectElement(eff._devId, element);       // devtools: link effect to element
+  // When kensington/inspect is active, eff._inspect records the element and label here.
   effects.push(eff);
   return eff;
 }`),
@@ -302,8 +300,8 @@ let hasAnyTracked = false;   // one-shot latch: observer short-circuit when noth
         ])),
         t.tbody([
           t.tr([
-            t.td(t.code('trackForStop(el, fn, devIds)')),
-            t.td('Register the initial stop function and associated devtools effect IDs.'),
+            t.td(t.code('trackForStop(el, fn)')),
+            t.td('Register the initial stop function.'),
           ]),
           t.tr([
             t.td(t.code('trackForConnect(el, fn, persist)')),

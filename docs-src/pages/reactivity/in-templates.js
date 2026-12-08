@@ -127,7 +127,7 @@ t.div({ id: 'cursor', style: position }).toElement();
       ]),
       t.aside([
         t.p([
-          'Devtools shows each reactive property as a separate binding in the DOM tab, labelled ',
+          'kensington/inspect lists each reactive property as a separate binding, labeled ',
           t.code('style:color'),
           ', ',
           t.code('style:opacity'),

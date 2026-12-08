@@ -9,11 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Added `tag.effect(fn)` for reactive side effects owned by a tag. Effects start on connection, stop on normal removal, and pause/resume with own or inherited `persist: true`.
 - Added `dispatchOnPropChange: true` to opt into bubbling `input` or `change` events after signal-driven form property updates. Events are inferred from the control and property; unsupported combinations report through `validationLevel`.
+- Added `inspect()` (`kensington/inspect`) and `npx kensington-inspect` for agentic debugging
 
 ### Changed
 - Reactive input and textarea property bindings skip value property updates when value already matches.
 - ARIA attributes are treated as specific attributes rather than a namespace.
 - Tag-specific DOM return types and spec-derived HTML element type fallbacks.
+
+### Removed
+- Removed the in-browser devtools panel. `kensington/devtools`, `enableDevtools()`, `window.__KENSINGTON_DEVTOOLS__`, and `dist/kensington-devtools.js` are gone. Use `kensington/inspect` instead.
 
 ### Fixed
 - Object-valued live signals read only through a computed or `.transform()` no longer loop on unsubscribe and subscribe frames after a write. Each live signal also sends a single subscribe at startup instead of three.

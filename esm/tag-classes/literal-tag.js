@@ -1,3 +1,5 @@
+import { __slim__ } from '../attributes.js';
+import { attachHandleElement, inspectState, recordTagOrigin, tagOriginOf } from '../lib/inspect/hook.js';
 import { trackForStop } from '../lib/reactive/dom-tracker.js';
 import { withRuntimeValidation } from '../lib/reactive/runtime-guard.js';
 import { _internalEffect, isKensingtonSignal } from '../lib/reactive/signal.js';
@@ -16,6 +18,10 @@ export default class LiteralTag {
     this.safe = safe;
     this.validationLevel = validationLevel;
     this.logger = logger;
+    // The line that made a reactive literal names its anchor effect in inspect.
+    if (!__slim__ && inspectState.active && isKensingtonSignal(str)) {
+      recordTagOrigin(this);
+    }
   }
 
   toString() {
@@ -99,6 +105,10 @@ export default class LiteralTag {
         }
         start.after(createFragment(val));
       });
+      // Inspect describes the effect by its start anchor, so a row on the page is not taken for a leak.
+      if (!__slim__ && inspectState.active) {
+        attachHandleElement(e, startRef, '(literal)', this.safe ? 'literal' : 'unsafeLiteral', tagOriginOf(this));
+      }
       // Register against the start anchor so dom-tracker stops the effect when the anchor
       // (or any ancestor of it) is removed from the DOM. Without this the effect would
       // re-run forever on every signal change, leaking the run closure and its subscription.

@@ -1,4 +1,3 @@
-import { notifyDomTrack, notifyDomUntrack } from './devtools.js';
 import { getSharedReactiveState } from './shared-state.js';
 
 // Single per-element record. Any subset of { stop, connect, persist } may be present.
@@ -30,14 +29,8 @@ function getOrCreate(element) {
     entry = {};
     state.entries.set(element, entry);
     state.hasAnyTracked = true;
-    notifyDomTrack();
   }
   return entry;
-}
-
-function deleteEntry(element, entry) {
-  state.entries.delete(element);
-  notifyDomUntrack(entry.bindingDevIds);
 }
 
 function clearStop(entry, element) {
@@ -47,7 +40,7 @@ function clearStop(entry, element) {
     delete entry.persist;
   }
   if (entry.connect === undefined && entry.stop === undefined) {
-    deleteEntry(element, entry);
+    state.entries.delete(element);
   }
 }
 
@@ -230,11 +223,10 @@ export function connectTracked(element) {
   state.entries.get(element)?.connect?.();
 }
 
-export function trackForStop(element, stop, devIds = []) {
+export function trackForStop(element, stop) {
   buildObserver();
   const entry = getOrCreate(element);
   entry.stop = stop;
-  if (devIds.length > 0) { entry.bindingDevIds = devIds; }
 }
 
 export function untrackForStop(element, stop) {
@@ -264,6 +256,12 @@ export function addOnStop(element, fn) {
 
 export function markContentTracked(element) {
   state.contentTracked.add(element);
+}
+
+// Whether removals under this document or shadow root reach the MutationObserver. Only
+// kensington/inspect imports it.
+export function isObservedRoot(root) {
+  return state.observedRoots?.has(root) === true;
 }
 
 export function isTracked(element) {

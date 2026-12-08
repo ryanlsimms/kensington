@@ -22,6 +22,11 @@ function getRegistry() {
   }
 }
 
+// Reads shared state without creating it, for a check that must not claim the name first.
+export function peekSharedReactiveState(name) {
+  return getRegistry().get(name);
+}
+
 export function getSharedReactiveState(name, createState) {
   const registry = getRegistry();
   if (registry.has(name)) { return registry.get(name); }

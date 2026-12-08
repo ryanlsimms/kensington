@@ -20,6 +20,7 @@
 // effect overwrites the placeholder on upgrade and the local write is
 // discarded in favour of the authoritative value.
 
+import { describeSignal, hideHandle, linkLiveCopy } from '../lib/inspect/hook.js';
 import { _internalEffect, signal as _signal } from '../lib/reactive/signal.js';
 
 let currentTransport = null;
@@ -27,7 +28,7 @@ const pending = new Set(); // each entry. { placeholder, name, initial, opts }
 
 function upgradePlaceholder(rec, transport) {
   const { placeholder, name, opts } = rec;
-  const liveInitial = placeholder.value;
+  const liveInitial = placeholder._readInternal();
   const real = transport.getOrCreateSignal(name, liveInitial, opts);
 
   // Mirror remote-originated changes from real to the placeholder. The
@@ -35,6 +36,11 @@ function upgradePlaceholder(rec, transport) {
   // it does not auto-sleep, and skips the out-of-scope warning since its
   // lifetime is tied to the placeholder, not user-land scope.
   const mirror = _internalEffect(() => { placeholder._setFromRemote(real.get()); });
+  // inspect() shows the placeholder under the author's name. The transport's copy is labeled as
+  // such, and the effect that copies it across is plumbing.
+  describeSignal(real, `${name} (transport copy)`);
+  linkLiveCopy(real, placeholder);
+  hideHandle(mirror);
 
   // Local writes route through real, which broadcasts to peers and updates
   // real.value synchronously (both value and updater-fn forms). Reflect the
@@ -43,13 +49,17 @@ function upgradePlaceholder(rec, transport) {
   // echo is a no-op via the same-value short-circuit in `_setFromRemote`.
   placeholder.set = valueOrFn => {
     const result = real.set(valueOrFn);
-    placeholder._setFromRemote(real.value);
+    // A local write, so inspect shows it on the app's signal with its line, not as a server update,
+    // and credits it to the effect that made it.
+    placeholder._setInternal(real._readInternal(), false, true, typeof valueOrFn === 'function');
     return result;
   };
+  // A refused write names the signal the app holds, not the transport's copy.
+  real._livePlaceholder = placeholder;
 
   // Stop tears down both sides. Restore the placeholder's own stop bound to
   // its own internals so the prototype's stop logic (subscriber clear,
-  // devtools cleanup) still runs.
+  // inspect bookkeeping) still runs.
   const origStop = Object.getPrototypeOf(placeholder).stop.bind(placeholder);
   placeholder.stop = () => {
     mirror.stop();
@@ -101,7 +111,10 @@ export function liveSignal(initial, name, options = {}) {
   const transportOpts = canWrite === undefined ? { persist } : { persist, canWrite };
 
   if (currentTransport !== null) {
-    return currentTransport.getOrCreateSignal(name, initial, transportOpts);
+    const live = currentTransport.getOrCreateSignal(name, initial, transportOpts);
+    // inspect() shows the name the author gave the signal.
+    describeSignal(live, name);
+    return live;
   }
 
   // No transport registered yet. Return a placeholder. The user's reference is
@@ -112,6 +125,7 @@ export function liveSignal(initial, name, options = {}) {
   // the seed for `transport.getOrCreateSignal`, so pre-upgrade writes survive
   // when the registry has no existing entry for the name.
   const placeholder = _signal(initial);
+  describeSignal(placeholder, name);
   placeholder._liveName = name;
   placeholder._isLivePlaceholder = true;
 

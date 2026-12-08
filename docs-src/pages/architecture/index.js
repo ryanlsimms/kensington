@@ -136,7 +136,7 @@ export function architectureSidebar() {
         t.ul([
           t.li(t.a({ href: '#infra-warnings' }, 'Warning throttling')),
           t.li(t.a({ href: '#infra-filter-stack' }, 'Stack stripping')),
-          t.li(t.a({ href: '#infra-devtools' }, 'Devtools hook')),
+          t.li(t.a({ href: '#infra-inspect' }, 'Inspect hook')),
           t.li(t.a({ href: '#infra-preserve-state' }, 'State preservation')),
           t.li(t.a({ href: '#infra-duck-types' }, 'Cross-module duck-types')),
         ]),

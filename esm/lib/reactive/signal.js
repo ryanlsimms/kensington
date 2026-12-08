@@ -1,19 +1,37 @@
 import {
-  notifyEffectCreate,
-  notifyEffectPause,
-  notifyEffectResume,
-  notifyEffectRun,
-  notifyEffectStop,
-  notifySignalCreate,
-  notifySignalEffectSubscription,
-  notifySignalEffectUnsubscription,
-  notifySignalMarkComputed,
-  notifySignalMarkKeyed,
-  notifySignalSet,
-  notifySignalStop,
-  notifySignalWake,
-  notifySignalZeroSubscribers,
-} from './devtools.js';
+  createEffectMeta,
+  createSignalMeta,
+  depsBeforeRun,
+  describeComputed,
+  describeSignal,
+  hideHandle,
+  libraryTimeout,
+  markMetaInternal,
+  markMetaStopped,
+  noteApplied,
+  noteDroppedDeps,
+  noteError,
+  noteExplicitFlush,
+  noteFailedReads,
+  noteFlush,
+  noteNoopSet,
+  noteOwner,
+  noteRunError,
+  noteSameValue,
+  noteScheduled,
+  noteSet,
+  noteStopReads,
+  noteSubscribed,
+  noteUntrackedRead,
+  registerInspectRun,
+  resumeRun,
+  runDepIds,
+  runEnd,
+  runStart,
+  setInspectContext,
+  setMetaSleeping,
+  setMetaState,
+} from '../inspect/hook.js';
 import { getCurrentHydrationScope } from './hydration-scope.js';
 import { mapWithKey } from './map-with-key.js';
 import { createRuntimeContext, RUNTIME_OWNER } from './runtime-context.js';
@@ -170,10 +188,11 @@ function flush() {
   if (state.inFlush || (state.pending.size === 0 && notifications.pending.size === 0)) { return; }
   if (!state.asyncTurnCountsResetScheduled) {
     state.asyncTurnCountsResetScheduled = true;
-    setTimeout(() => { state.asyncTurnCounts.clear(); state.asyncTurnCountsResetScheduled = false; }, 0);
+    libraryTimeout(() => { state.asyncTurnCounts.clear(); state.asyncTurnCountsResetScheduled = false; }, 0);
   }
   state.runCounts.clear();
   state.inFlush = true;
+  noteFlush();
   try {
     while (state.pending.size > 0 || notifications.pending.size > 0) {
       if (state.pending.size === 0) {
@@ -193,6 +212,7 @@ function flush() {
             `kensington: reactive loop detected. The same effect was re-queued ${count} times in a single flush. ` +
             'Check for an effect that writes to a signal it also reads, or two effects that write to each other\'s signal dependencies. ' +
             'For effects with async callbacks (queueMicrotask, setTimeout, fetch), guard the write with a condition check to confirm the update is still needed before calling .set().',
+            fn,
           );
           continue;
         }
@@ -208,12 +228,14 @@ function flush() {
             `kensington: async reactive loop detected. The same effect re-entered across more than ${MAX_ASYNC_EFFECT_TURNS} microtask turns without yielding to a task. ` +
             'An effect is likely setting a signal inside a queueMicrotask or Promise callback in a cycle. ' +
             'Guard the write with a condition check to confirm the update is still needed before calling .set().',
+            fn,
           );
           continue;
         }
         try {
           fn();
         } catch (err) {
+          noteRunError(fn, err);
           rethrowAsync(err);
         }
       }
@@ -237,6 +259,8 @@ function scheduleFlush() {
 
 function scheduleRun(fn) {
   state.pending.add(fn);
+  // inspect.repeat() runs it with the mark of the code that queued it.
+  noteScheduled(fn);
   scheduleFlush();
 }
 
@@ -293,6 +317,8 @@ export function applyPendingReactiveUpdates() {
   _reactiveRuntime.check('applyPendingReactiveUpdates()');
   if (isSSRMode() || state.currentEffect !== null || state.notificationDepth !== 0) { return; }
   flush();
+  // A test calls this between actions, so inspect counts what follows as a new action.
+  noteExplicitFlush();
 }
 
 function sleepNow(sig) {
@@ -342,6 +368,36 @@ function currentComputedIsWithin(owner) {
   return false;
 }
 
+// Inspect helper. The stored value of a signal, without reading it reactively. `stale`
+// is 'sleeping' for a computed that released its sources, 'pending' for a coalesced
+// computed whose update has not run yet, and false otherwise.
+export function _peek(sig) {
+  let stale = false;
+  if (sig._inspectMeta?.()?.sleeping === true) {
+    stale = 'sleeping';
+  } else if (state.pendingComputeds.has(state.computedUpdates.get(sig))) {
+    stale = 'pending';
+  }
+  return { value: sig._inspectRead ? sig._inspectRead()[0] : sig.value, stale };
+}
+
+// Inspect helper. IDs of the signals a computed is currently subscribed to.
+export function _depIdsSnapshot(sig) {
+  return runDepIds(state.computedUpdates.get(sig));
+}
+
+// Inspect helper. Snapshot of queued work. Copies the queues and runs nothing.
+export function _inspectScheduler() {
+  return { pending: [...state.pending], pendingComputeds: [...state.pendingComputeds] };
+}
+
+setInspectContext(state);
+
+// Options for createEffectMeta, made once so creating an effect allocates nothing for inspect.
+const EFFECT_META = Object.freeze({ internal: false });
+const INTERNAL_EFFECT_META = Object.freeze({ internal: true });
+const BINDING_META = Object.freeze({ binding: true, internal: true });
+
 function subscribesWithinRun(resource) {
   return currentComputedIsWithin(runOwners.get(resource));
 }
@@ -349,11 +405,13 @@ function subscribesWithinRun(resource) {
 export default class Signal {
   #value;
   #subscribers = new Set();
+  // Inspect bookkeeping. Stays undefined unless kensington/inspect is active.
+  #meta;
 
   constructor(initial) {
     _reactiveRuntime.check('signal()');
     this.#value = initial;
-    notifySignalCreate(this, initial);
+    this.#meta = createSignalMeta(this, initial);
     if (!state.suppressReactiveCheck && state.currentEffect?._isEffect) {
       throttledError(
         'signal-in-effect',
@@ -380,7 +438,7 @@ export default class Signal {
       }
       this.#subscribers.add(state.currentEffect);
       state.currentEffect._reads.add(this);
-      notifySignalEffectSubscription(this, state.currentEffect._devId, this.#subscribers.size);
+      noteSubscribed(this);
       // Run-local resources are safe to consume in the same scope or through a DOM binding.
       if (!state.currentEffect._isInternal) {
         const nestedKind = state.pendingNestedWarning.get(this);
@@ -424,9 +482,17 @@ export default class Signal {
     return this.get();
   }
 
+  // For kensington's own code, such as the live transport. It reads like `.value` but is not
+  // counted as an untracked read by whatever effect happens to be running.
+  _readInternal() {
+    wakeForRead(this);
+    return this.#value;
+  }
+
   get value() {
     _reactiveRuntime.check('Signal.value');
     wakeForRead(this);
+    noteUntrackedRead(this);
     return this.#value;
   }
 
@@ -448,13 +514,15 @@ export default class Signal {
     }
     const next = typeof valueOrFn === 'function' ? valueOrFn(this.#value) : valueOrFn;
     if (Object.is(next, this.#value)) {
+      noteNoopSet(this, next, typeof valueOrFn === 'function');
       return;
     }
     if (state.currentEffect !== null && state.currentEffect._reads.has(this)) {
       throttledError(
         'set-in-effect',
         'kensington: a signal was read via .get() and written via .set() in the same effect or computed run. ' +
-        'This creates a reactive loop. The write re-triggers the run, which writes again. ' +
+        'The write re-triggers the run, so it loops unless a condition stops the next write. ' +
+        'A guarded reset or clamp that settles is fine. ' +
         'Use .value instead of .get() if you need the current value without subscribing.',
       );
     }
@@ -468,7 +536,7 @@ export default class Signal {
       );
     }
     this.#value = next;
-    notifySignalSet(this, next, this.#subscribers.size);
+    noteSet(this, undefined, true, next, typeof valueOrFn === 'function');
     // Snapshot via spread is required: a computed subscriber's update() unsubscribes itself
     // from this signal at the start of its track() (clearing previous subscriptions) and
     // re-subscribes when its fn re-reads us, and Set iteration revisits entries that were
@@ -476,19 +544,28 @@ export default class Signal {
     notifySubscribers(this.#subscribers, this.#value);
   }
 
-  // Internal. Used by kensington/live to apply a value received from the server
-  // without re-broadcasting it. Bypasses the derived-signal guard and the
-  // set-in-effect / set-in-computed loop checks (a remote-origin update can
-  // legitimately land while local code is reading the signal). Still notifies
-  // subscribers so DOM bindings update.
-  _setFromRemote(next) {
-    _reactiveRuntime.check('live update');
+  // For kensington's own writes that come from local code, such as a mapWithKey row's item or a
+  // live placeholder mirroring a local set. Like _setFromRemote it skips the user-facing guards,
+  // but inspect records it as a local write with its line, not as one from a server. `fromApp` is
+  // true when the app's own set() caused it, so inspect credits the write to the running effect,
+  // and `updater` is true when that set() was given a function.
+  _setInternal(next, remote, fromApp, updater) {
+    _reactiveRuntime.check(remote === true ? 'live update' : 'internal update');
     if (Object.is(next, this.#value)) {
       return;
     }
     this.#value = next;
-    notifySignalSet(this, next, this.#subscribers.size);
+    noteSet(this, remote === true, fromApp === true, next, updater === true);
     notifySubscribers(this.#subscribers, this.#value);
+  }
+
+  // Internal. Used by kensington/live to apply a value received from the server
+  // without re-broadcasting it. Bypasses the derived-signal guard and the
+  // set-in-effect and set-in-computed loop checks, because a remote update can
+  // legitimately land while local code is reading the signal. Still notifies
+  // subscribers so DOM bindings update.
+  _setFromRemote(next) {
+    this._setInternal(next, true);
   }
 
   stop() {
@@ -501,7 +578,18 @@ export default class Signal {
       state.stopFns.delete(this);
     }
     this.#subscribers.clear();
-    notifySignalStop(this);
+    markMetaStopped(this);
+  }
+
+  // Internal accessors for kensington/inspect. They return stored state as is. Neither
+  // one subscribes, wakes a sleeping computed, runs a pending update, or touches the
+  // scheduler. Callers must treat the subscriber set as read-only.
+  _inspectMeta() {
+    return this.#meta;
+  }
+
+  _inspectRead() {
+    return [this.#value, this.#subscribers];
   }
 
   toJSON() {
@@ -518,7 +606,7 @@ export default class Signal {
   _bindingSubscribe(run) {
     if (this.#subscribers.size === 0) { this.#wakeIfSleeping(); }
     this.#subscribers.add(run);
-    notifySignalEffectSubscription(this, run._devId, this.#subscribers.size);
+    noteSubscribed(this);
   }
 
   // Internal: called from track() (effect/computed re-run) and from createEffect's
@@ -527,7 +615,6 @@ export default class Signal {
   // to remove from this signal's set.
   _unsubscribeFromRun(run) {
     this.#subscribers.delete(run);
-    notifySignalEffectUnsubscription(this, run._devId, this.#subscribers.size);
     if (this.#subscribers.size === 0) { this.#sleepOrNotify(); }
   }
 
@@ -537,7 +624,6 @@ export default class Signal {
   // microtask and a re-subscribe in `get()` removes the pending entry before this fires.
   #sleepOrNotify() {
     if (!state.sleepFns.has(this)) {
-      notifySignalZeroSubscribers(this);
       // A rerunning effect or computed drops every source before it reads them again.
       // Plain signals always defer the external hook so that transient zero does not
       // reach it. A subscriber that returns before the microtask cancels the pending
@@ -626,7 +712,7 @@ function track(run, fn) {
  * @param {function(): void} fn The effect body. Signal reads inside it become dependencies.
  * @param {boolean} [isInternal=false] When true, marks the effect's run as `_isInternal` so
  *   `Signal.get()` skips the `out-of-scope-reactive-reference` warning for subscriptions made
- *   inside it, and devtools categorises it as a DOM binding. Used by `_internalEffect` and
+ *   inside it, and kensington/inspect reports it as internal. Used by `_internalEffect` and
  *   `_bindingEffect` for library-managed effects whose lifetime is tied to the DOM, not to
  *   user-land scope.
  * @returns {{ pause: function(): void, resume: function(): void, stop: function(): void }}
@@ -646,20 +732,31 @@ function createEffect(fn, isInternal = false) {
   }
   let paused = false;
   let destroyed = false;
-  const _devId = notifyEffectCreate(fn);
+  // Inspect bookkeeping. Undefined unless kensington/inspect is active.
+  const meta = createEffectMeta(fn, isInternal ? INTERNAL_EFFECT_META : EFFECT_META);
   function run() {
     if (paused) {
       return;
     }
-    notifyEffectRun(_devId);
-    track(run, fn);
+    const start = runStart(meta);
+    const before = depsBeforeRun(meta, run);
+    try {
+      track(run, fn);
+      // A run that threw stopped partway, so what it did not read says nothing.
+      noteDroppedDeps(meta, run, before);
+    } finally {
+      runEnd(meta, start);
+    }
   }
   run._cleanups = [];
   run._validation = _reactiveRuntime.capture();
   run._isEffect = true;
   run._isInternal = isInternal;
-  run._devId = _devId;
+  run._inspect = meta;
+  registerInspectRun(run);
+  noteOwner(run);
   function unsubscribe() {
+    noteStopReads(meta, run);
     state.pending.delete(run);
     const cleanups = run._cleanups;
     for (let i = 0; i < cleanups.length; i++) {
@@ -674,29 +771,35 @@ function createEffect(fn, isInternal = false) {
     // dependencies read before the error so an unreachable effect is not left active.
     paused = true;
     destroyed = true;
+    // What the failed run read, so inspect can tell a retry after one of them changed.
+    noteFailedReads(meta, run);
     unsubscribe();
-    notifyEffectStop(_devId);
+    setMetaState(meta, 'stopped');
+    noteError(meta, err, true);
     throw err;
   }
   return {
-    _devId,
+    _inspect: meta,
     pause() {
       paused = true;
       unsubscribe();
-      notifyEffectPause(_devId);
+      if (!destroyed) {
+        setMetaState(meta, 'paused');
+      }
     },
     resume() {
       if (destroyed) {
         return;
       }
       paused = false;
-      notifyEffectResume(_devId);
-      run();
+      setMetaState(meta, 'active');
+      // A run from resume() throws to its caller, not through a flush, so the hook records it.
+      resumeRun(run);
     },
     stop() {
       this.pause();
       destroyed = true;
-      notifyEffectStop(_devId);
+      setMetaState(meta, 'stopped');
     },
   };
 }
@@ -752,16 +855,28 @@ export function _bindingEffect(sig, fn) {
   }
   let paused = false;
   let destroyed = false;
-  const _devId = notifyEffectCreate(fn);
   const validation = _reactiveRuntime.capture();
+  const meta = createEffectMeta(fn, BINDING_META, sig);
   function run() {
     if (paused) { return; }
-    notifyEffectRun(_devId);
-    _reactiveRuntime.run(validation, () => fn(sig.value));
+    const start = runStart(meta);
+    try {
+      // A signal from an older runtime copy on the page has no _readInternal, so it is read
+      // through `.value` as that release did. Kept inline because inspect finds lines in a
+      // stack trace of limited length.
+      const value = sig._readInternal ? sig._readInternal() : sig.value;
+      // An apply that returns false wrote nothing, because its element was collected or lost.
+      if (_reactiveRuntime.run(validation, () => fn(value)) !== false) {
+        noteApplied(meta, value);
+      }
+    } finally {
+      runEnd(meta, start);
+    }
   }
   run._isEffect = true;
   run._isInternal = true;
-  run._devId = _devId;
+  run._inspect = meta;
+  registerInspectRun(run);
   // _cleanups stays empty: _bindingEffect doesn't go through track(), so there are no
   // tracked subscriptions to tear down. The field exists for shape consistency with
   // effects that DO use track() (some lifecycle code iterates run._cleanups generically).
@@ -776,29 +891,31 @@ export function _bindingEffect(sig, fn) {
   try {
     run();
   } catch (err) {
+    noteFailedReads(meta, run);
     unsubscribe();
-    notifyEffectStop(_devId);
+    setMetaState(meta, 'stopped');
+    noteError(meta, err, true);
     throw err;
   }
   return {
-    _devId,
+    _inspect: meta,
     pause() {
       if (paused) { return; }
       unsubscribe();
-      notifyEffectPause(_devId);
+      setMetaState(meta, 'paused');
     },
     resume() {
       if (destroyed || !paused) { return; }
       paused = false;
       sig._bindingSubscribe(run);
-      notifyEffectResume(_devId);
-      run();
+      setMetaState(meta, 'active');
+      resumeRun(run);
     },
     stop() {
       if (destroyed) { return; }
       unsubscribe();
       destroyed = true;
-      notifyEffectStop(_devId);
+      setMetaState(meta, 'stopped');
     },
   };
 }
@@ -868,6 +985,7 @@ export function computed(fn, key) {
     state.suppressReactiveCheck = true;
     const versionSig = new Signal(0);
     state.suppressReactiveCheck = prevSuppress1;
+    hideHandle(versionSig);
     const fnWrapper = { fn };
     const prevInComputedFn = state.inComputedFn;
     const prevCurrentComputed = state.currentComputed;
@@ -895,10 +1013,12 @@ export function computed(fn, key) {
     }
     state.keyedScopeOwners.set(inner, owner);
     computedReg.computeds.set(key, { versionSig, fnWrapper, inner });
-    notifySignalMarkKeyed(inner, key);
+    describeComputed(inner, undefined, fn, key);
     return inner;
   }
 
+  // computedCallSite is null, or 'transform' while .transform() calls computed().
+  const kind = state.computedCallSite ?? 'computed';
   // Under SSR we want the value but not the subscription. Subscribing to a source signal
   // that outlives the request (e.g. a module-level signal) would permanently retain the
   // computed's update function in that source's subscriber set, leaking once per request.
@@ -907,19 +1027,19 @@ export function computed(fn, key) {
   if (isSSRMode()) {
     const s = new Signal(fn());
     state.derivedSignals.add(s);
-    notifySignalMarkComputed(s);
+    describeComputed(s, kind, fn, key);
     return s;
   }
   // Defer warning about an unkeyed nested derivation until a subscriber outside its own run attaches.
   let deferredNestedKind = null;
   if (!state.suppressReactiveCheck) {
     if (state.inComputedFn) {
-      deferredNestedKind = state.computedCallSite === 'transform' ? 'transform' : 'computed';
+      deferredNestedKind = kind;
     } else if (state.currentEffect !== null) {
       throttledError(
         'computed-in-effect',
-        'kensington: computed() called inside an effect callback. ' +
-        'A new computed is created on every effect re-run and the previous one is never stopped. ' +
+        `kensington: ${kind === 'transform' ? '.transform()' : 'computed()'} called inside an ` +
+        'effect callback. A new computed is created on every effect re-run and the previous one is never stopped. ' +
         'Create computeds outside the effect or call .transform() on a signal that outlives the effect.',
       );
     }
@@ -929,15 +1049,17 @@ export function computed(fn, key) {
   const s = new Signal(undefined);
   state.suppressReactiveCheck = prevSuppress;
   _ownRunResource(s, deferredNestedKind);
-  notifySignalMarkComputed(s);
-  // Tracks the last successfully computed value so notifySignalWake can restore it.
-  // Without this, a wake where s.set(result) is a no-op (Object.is match) would leave
-  // the devtools entry at value: undefined from notifySignalWake forever.
+  const meta = s._inspectMeta();
+  describeComputed(s, kind, fn, key);
+  // The last successfully computed value. Inspect compares each new result against it
+  // to count runs that produced an identical value.
   let lastResult;
   let resources;
   let stopped = false;
   function update() {
     if (stopped) { return; }
+    const start = runStart(meta);
+    let before = depsBeforeRun(meta, update);
     track(update, () => {
       let result;
       let nextResources;
@@ -956,7 +1078,9 @@ export function computed(fn, key) {
       try {
         result = fn();
       } catch (err) {
+        before = undefined;
         stopRunResources(state.runResources);
+        noteError(meta, err);
         rethrowAsync(err);
         return;
       } finally {
@@ -993,6 +1117,7 @@ export function computed(fn, key) {
           }
         }
       }
+      noteSameValue(meta, result, lastResult, update);
       lastResult = result;
       state.derivedWriteDepth++;
       try {
@@ -1003,13 +1128,17 @@ export function computed(fn, key) {
         state.derivedWriteDepth--;
       }
     });
+    noteDroppedDeps(meta, update, before);
+    runEnd(meta, start);
   }
   update._cleanups = [];
+  update._inspect = meta;
   state.computedUpdates.set(s, update);
   update._validation = _reactiveRuntime.capture();
   if (state.nextComputedInternal) {
     update._isInternal = true;
     state.nextComputedInternal = false;
+    markMetaInternal(meta);
   }
   update();
   // sleeping is false initially: the computed is active (subscribed to sources) even though
@@ -1020,10 +1149,7 @@ export function computed(fn, key) {
     if (sleeping) { return; }
     sleeping = true;
     state.pendingComputeds.delete(update);
-    // Suppress during transient wakeForRead reads (.toJSON(), .value, .get() outside reactive
-    // context) so serializing a value that contains sleeping computed signals does not emit
-    // spurious computed:stop events and trigger unnecessary devtools re-renders.
-    if (!state.suppressWakeNotify) { notifySignalStop(s); }
+    setMetaSleeping(meta, true, update);
     const cleanups = update._cleanups;
     for (let i = 0; i < cleanups.length; i++) {
       cleanups[i]._unsubscribeFromRun(update);
@@ -1041,10 +1167,7 @@ export function computed(fn, key) {
   state.wakeFns.set(s, () => {
     if (!sleeping) { return false; }
     sleeping = false;
-    // Re-add to devtools before update() so notifySignalSet can find the entry.
-    // suppressWakeNotify is true when called from wakeForRead (transient read for toJSON/.value),
-    // so those reads stay silent and don't produce temporary devtools entries.
-    if (!state.suppressWakeNotify) { notifySignalWake(s, lastResult); }
+    setMetaSleeping(meta, false);
     update();
     return true;
   });
@@ -1064,8 +1187,7 @@ export function computed(fn, key) {
       cleanups[i]._unsubscribeFromRun(update);
     }
     update._cleanups = [];
-    // Stop any keyed signals that this computed owned, so their subscribers are cleared
-    // and devtools entries are removed.
+    // Stop any keyed signals that this computed owned, so their subscribers are cleared.
     const registry = state.keyedRegistries.get(s);
     if (registry !== undefined) {
       for (const sig of registry.signals.values()) {
@@ -1121,6 +1243,7 @@ export function signal(initial, key) {
     state.suppressReactiveCheck = true;
     const sig = new Signal(initial);
     state.suppressReactiveCheck = prevSuppress;
+    describeSignal(sig, key);
     scope.signals.set(key, sig);
     scope.initials.set(key, initial);
     return sig;
@@ -1138,6 +1261,8 @@ export function signal(initial, key) {
         `kensington: signal() called twice with key "${key}" in the same computed run. ` +
         'Each keyed signal needs a unique key per computed run, or two items will share state. ' +
         'Use a key that includes the item identity (e.g., item.id).',
+        undefined,
+        { key: String(key) },
       );
     }
     registry.accessed.add(key);
@@ -1147,13 +1272,19 @@ export function signal(initial, key) {
       return existing;
     }
     const sig = new Signal(initial);
-    notifySignalMarkKeyed(sig, key);
+    describeSignal(sig, key);
     state.keyedScopeOwners.set(sig, owner);
     registry.signals.set(key, sig);
     registry.initials.set(key, initial);
     return sig;
   }
-  return _ownRunResource(new Signal(initial), 'signal');
+  const sig = new Signal(initial);
+  // Outside a computed or hydration scope the key does not affect identity, but inspect
+  // still uses it as the label.
+  if (key !== undefined) {
+    describeSignal(sig, key);
+  }
+  return _ownRunResource(sig, 'signal');
 }
 
 // Defined here rather than in the class body because transform calls computed, and computed

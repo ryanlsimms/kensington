@@ -5,6 +5,7 @@
 // connection dropped for a long time (laptop sleep, internet outage) does
 // not leave the user waiting out the remaining backoff delay.
 
+import { describeSignal, libraryThen, libraryTimeout, noteLiveRejected } from '../lib/inspect/hook.js';
 import { signal } from '../lib/reactive/signal.js';
 import { DEFAULT_LIVE_PATH } from './constants.js';
 import { _registerTransport } from './state.js';
@@ -82,7 +83,8 @@ function containsNonFiniteNumber(value, seen) {
 // Promise are independent. Used on the result of every `.set` so fire-and-
 // forget `sig.set(value)` stays ergonomic.
 function silenceUnhandled(promise) {
-  promise.catch(() => {});
+  // The original then(), so inspect never counts this as async work of the app's running effect.
+  libraryThen(promise, undefined, () => {});
   return promise;
 }
 
@@ -141,6 +143,7 @@ class ClientTransport {
     // to render a connection pill reactively, or use the `onStatus` callback for
     // imperative wiring. Both fire on every transition.
     this.status = signal('connecting');
+    describeSignal(this.status, 'live connection status');
     this.reconnectTimer = null;
     this.pageSuspended = false;
     // reconnectDelay grows by 2× per failed attempt; reconnectAttempts is
@@ -252,7 +255,7 @@ class ClientTransport {
     if (this.reconnectTimer === null) {
       const delay = this.reconnectDelay;
       this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.reconnectOpts.maxDelay);
-      this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = libraryTimeout(() => {
         this.reconnectTimer = null;
         this.reconnectAttempts += 1;
         this.connect();
@@ -398,6 +401,8 @@ class ClientTransport {
         this.retryCas(pending);
       } else {
         // forbidden, unserializable, conflict-on-direct, or unknown reason. Give up.
+        const refused = this.signals.get(msg.name);
+        noteLiveRejected(refused?._livePlaceholder ?? refused, msg.reason, pending.attemptedValue, authoritativeValue);
         this.reapplyLatestPendingValue(msg.name);
         pending.reject(buildSetRejection(
           msg.name,
@@ -430,7 +435,7 @@ class ClientTransport {
     }
     let next;
     try {
-      next = pending.fn(sig.value);
+      next = pending.fn(sig._readInternal());
     } catch (err) {
       pending.reject(err);
       return;
@@ -555,7 +560,7 @@ class ClientTransport {
     }
     let value;
     try {
-      value = isCas ? valueOrFn(sig.value) : valueOrFn;
+      value = isCas ? valueOrFn(sig._readInternal()) : valueOrFn;
     } catch (err) {
       return silenceUnhandled(Promise.reject(err));
     }

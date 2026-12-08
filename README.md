@@ -113,9 +113,9 @@ In development, set `validationLevel` to `'warn'` or `'error'` to catch invalid 
 
 ## AI assistants
 
-An `AGENTS.md` file is included in the package and published to npm. Point your AI assistant at it for accurate help with Kensington:
+An `AGENTS.md` file is included in the package and published to npm. It is a short entry point with lookup tables that send an assistant to the one small topic file under `agent-docs/` that a task needs. Point your AI assistant at it for accurate help with Kensington:
 
 - **Claude Code / Cursor / Windsurf**: reference `node_modules/kensington/AGENTS.md` in your conversation or add it to your project's context file.
-- **Any chat interface**: paste the contents directly into the conversation.
+- **Any chat interface**: paste `AGENTS.md` into the conversation, then paste the topic file it points to.
 
 ## **[Full documentation →](https://kensingtonjs.com)**

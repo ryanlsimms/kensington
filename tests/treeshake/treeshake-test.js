@@ -1,18 +1,23 @@
 // Regression test for tree-shaking on the slim build. Builds a synthetic consumer that only
-// imports `signal` and `effect` from the prebuilt slim bundle, then runs Rollup + terser to
+// imports reactive primitives from the prebuilt slim bundle, then runs Rollup + terser to
 // see what survives. Asserts the resulting bundle stays under a small budget, which catches
 // any regression where the Kensington class (or its transitive imports) leak into a signal-
 // only consumer through a missed @__PURE__ annotation, a stray side effect, or similar.
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import nodeResolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
 import { rollup } from 'rollup';
 
 const distSlim = fileURLToPath(new URL('../../dist/kensington.slim.js', import.meta.url));
 const VIRTUAL_ENTRY = '\0treeshake-virtual-entry';
+const tagConstruction = 'createCustomTag: tagName must be a non-empty string';
+const runtimeGuard = 'crossed reactive runtimes';
 
 async function bundleConsumer(entry = distSlim, includeTags = false) {
   const bundle = await rollup({
@@ -47,51 +52,92 @@ export const stopFn = effect(() => { void doubled.get(); });`;
   });
   const { output } = await bundle.generate({ format: 'esm' });
   await bundle.close();
-  return { code: output[0].code, moduleIds: Object.keys(output[0].modules) };
+  return output[0].code;
 }
 
 describe('tree-shaking', () => {
   it('signal-only slim consumer drops the Kensington class and tag construction', async () => {
-    const { code, moduleIds } = await bundleConsumer();
-    const sizeKb = code.length / 1024;
-    // The baseline measurement is ~21.1 KB. The reactive core includes throttled development warnings
-    // (loop detection, invalid usage) that cannot be tree-shaken because they involve
-    // module-level Maps and console.error calls, the keyed signal/computed/transform
-    // registries, mapWithKey's per-key itemSignal + inner + keepAwake plumbing plus its
-    // shallow-content equality gate, and the keyed-computed external-subscriber warning
-    // machinery, the passive validation context, plus Signal.prototype.toElement / .mount
-    // and dom-tracker. Direct mounting retains reconciliation and state preservation, bringing
-    // this fixture to ~21.1 KB. The 22 KB budget gives headroom for normal evolution.
-    // It also carries the `esm/reactive.js` re-export shim that lets the
-    // slim bundle share reactive state with `kensington/live` (see signal-identity-test.js).
-    // The standalone runtime registry adds a few KB so independently bundled copies can
-    // share scheduler and hydration state. A regression that pulls in the Kensington class
-    // would still balloon this past the budget.
-    assert.ok(
-      !moduleIds.some(id => id.includes('/tag-classes/') || id.includes('/lib/render/')
-        || id.endsWith('/esm/kensington.js')),
-      'Signal-only consumers must not retain tag construction or serialization.',
-    );
-    // Sanity check. If the Kensington class survived, the bundle would contain references
-    // to identifiers that only exist in the class path. These names are deliberately
-    // distinctive so they won't false-positive on the reactive core.
-    assert.ok(!code.includes('attributesArrayFromObject'),
-      'Bundle still contains attributesArrayFromObject. Kensington class was not tree-shaken.');
-    assert.ok(!code.includes('createCustomTag'),
+    const code = await bundleConsumer();
+    const sizeKiB = Buffer.byteLength(code) / 1024;
+    // Rollup sees dist as a single input. Check the emitted code for a string that survives
+    // minification when the tag constructor is retained, plus the size of the whole output.
+    assert.ok(!code.includes(tagConstruction),
       'Bundle still contains createCustomTag. Kensington class was not tree-shaken.');
     assert.ok(
-      sizeKb < 28,
-      `signal-only slim bundle is ${sizeKb.toFixed(2)} KB, budget is 28 KB. Tree-shaking may have regressed.`,
+      sizeKiB < 28.5,
+      `signal-only slim bundle is ${sizeKiB.toFixed(2)} KiB, budget is 28.5 KiB. Tree-shaking may have regressed.`,
     );
   });
 
   for (const name of ['kensington.slim.js', 'kensington.slim.min.js']) {
     it(`${name} does not load the Runtime Guard even when tag rendering is retained`, async () => {
       const entry = fileURLToPath(new URL(`../../dist/${name}`, import.meta.url));
-      const { code, moduleIds } = await bundleConsumer(entry, true);
-      assert.ok(!moduleIds.some(id => id.endsWith('/runtime-guard.js')));
-      assert.ok(!code.includes('crossed reactive runtimes'));
+      const code = await bundleConsumer(entry, true);
+      assert.ok(code.includes(tagConstruction), 'The fixture should retain tag construction.');
+      assert.ok(!code.includes(runtimeGuard), 'The slim bundle retained the Runtime Guard.');
       assert.ok(code.includes('kensington.reactive.shared-state.2.v1'));
+    });
+  }
+
+  it('retains the Runtime Guard in the full bundle with the same tag consumer', async () => {
+    const entry = fileURLToPath(new URL('../../dist/kensington.js', import.meta.url));
+    const code = await bundleConsumer(entry, true);
+    assert.ok(code.includes(tagConstruction), 'The fixture should retain tag construction.');
+    assert.ok(code.includes(runtimeGuard), 'The control should retain the Runtime Guard.');
+  });
+});
+
+describe('package sideEffects', () => {
+  // A bundler drops an import of a module it is told has no side effects. The inspect entries do
+  // register inspect, so each runtime entry must be listed.
+  it('lists every inspect runtime entry in sideEffects', async () => {
+    const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+    const entry = pkg.exports['./inspect'];
+    const files = [entry.import.default, entry.require.default, pkg.exports['./dist/inspect'].default];
+    for (const file of files) {
+      assert.ok(pkg.sideEffects.includes(file), `${file} is missing from sideEffects`);
+    }
+  });
+
+  for (const [name, core, inspectEntry] of [
+    ['core alone', 'kensington'],
+    ['source Inspect', 'kensington', 'kensington/inspect'],
+    ['dist Inspect', 'kensington/dist', 'kensington/dist/inspect'],
+  ]) {
+    it(`bundles ${name} with the expected registration`, async () => {
+      // Use a package-local importer path so node-resolve applies exports and sideEffects.
+      const input = fileURLToPath(new URL('./inspect-consumer.mjs', import.meta.url));
+      const fixture = `import { signal } from '${core}';
+        ${inspectEntry === undefined ? '' : `import '${inspectEntry}';`}
+        const signalToInspect = signal(1, 'bundledProbe');
+        const inspect = globalThis.__kensington_inspect__;
+        if (typeof inspect !== '${inspectEntry === undefined ? 'undefined' : 'function'}') {
+          throw new Error('Unexpected Inspect registration');
+        }
+        if (inspect && !inspect(signalToInspect).includes('bundledProbe')) {
+          throw new Error('Inspect did not see the bundled signal');
+        }`;
+      const bundle = await rollup({
+        input,
+        onwarn(warning, warn) {
+          if (warning.code !== 'CIRCULAR_DEPENDENCY') { warn(warning); }
+        },
+        plugins: [{
+          name: 'inspect-consumer',
+          resolveId(id) { return id === input ? id : null; },
+          load(id) { return id === input ? fixture : null; },
+        }, nodeResolve()],
+      });
+      try {
+        const { output: [chunk] } = await bundle.generate({ format: 'esm' });
+        assert.deepEqual(chunk.imports, [], 'The fixture must bundle the package.');
+        execFileSync(process.execPath, ['--input-type=module', '-'], {
+          input: chunk.code,
+          env: { ...process.env, KENSINGTON_INSPECT: '1', KENSINGTON_INSPECT_QUIET: '1' },
+        });
+      } finally {
+        await bundle.close();
+      }
     });
   }
 });

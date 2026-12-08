@@ -1,8 +1,8 @@
 // Repro for the live-spreadsheet-r1 bug: a transform body that swaps between
 // an input (edit mode) and a div containing a nested keyed computed (display
 // mode) doesn't always replace the DOM correctly on the second commit.
-// Pattern is the one in agent-docs/reactive.md "Spreadsheet-style inline-edit
-// cell".
+// Pattern is the one in agent-docs/reactive/dom-properties.md "Spreadsheet-style
+// inline-edit cell".
 
 import { expect, test } from './config/fixtures.js';
 

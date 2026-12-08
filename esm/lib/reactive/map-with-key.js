@@ -1,3 +1,4 @@
+import { attachSignalRows, hideHandle, labelMapRow } from '../inspect/hook.js';
 import {
   _enterMapWithKeyInner,
   _exitMapWithKeyInner,
@@ -7,7 +8,12 @@ import {
   _ownRunResource,
   signal,
 } from './signal.js';
-import { throttledError, throttledWarn } from './warnings.js';
+import { keyText, throttledError, throttledWarn } from './warnings.js';
+
+function describeKey(key) {
+  const text = typeof key === 'string' ? JSON.stringify(key) : keyText(key);
+  return text.length > 40 ? `${text.slice(0, 40)}...` : text;
+}
 
 export const KENSINGTON_KEY = '_kensingtonKey';
 
@@ -72,7 +78,7 @@ export function mapWithKey(keyOrProp, mapFn) {
   const cache = new Map();
   let previous = [];
 
-  return _ownRunResource(_internalComputed(() => {
+  const handle = _ownRunResource(_internalComputed(() => {
     const items = this.get();
     const result = new Array(items.length);
     const seen = new Set();
@@ -83,19 +89,28 @@ export function mapWithKey(keyOrProp, mapFn) {
       if (seen.has(key)) {
         throttledError(
           'mapwithkey-duplicate-key',
-          'kensington: mapWithKey saw two items with the same key. The first item wins. The duplicate is skipped.',
+          `kensington: mapWithKey saw two items with the same key (${describeKey(key)}). The first item wins. The duplicate is skipped.`,
+          undefined,
+          { key: describeKey(key) },
         );
         continue;
       }
       seen.add(key);
       // Keyed signal: first sight registers with the outer's keyed-signal
-      // registry; subsequent sights return the same instance. _setFromRemote
+      // registry; subsequent sights return the same instance. _setInternal
       // bypasses the set-in-computed loop guard — the guard exists to catch
       // user mistakes; this library-managed write can't loop (outer never
       // reads itemSignal directly, only transitively via inner.get()).
       const itemSignal = signal(item, key);
-      if (!itemsEqual(itemSignal.value, item)) {
-        itemSignal._setFromRemote(item);
+      // A signal from an older runtime copy on the page has neither _readInternal nor
+      // _setInternal, so it falls back to `.value` and _setFromRemote. The checks stay inline
+      // because inspect finds the line of the write in a stack trace of limited length.
+      if (!itemsEqual(itemSignal._readInternal ? itemSignal._readInternal() : itemSignal.value, item)) {
+        if (itemSignal._setInternal) {
+          itemSignal._setInternal(item);
+        } else {
+          itemSignal._setFromRemote(item);
+        }
       }
       let entry = cache.get(key);
       if (entry === undefined) {
@@ -108,7 +123,9 @@ export function mapWithKey(keyOrProp, mapFn) {
           }
         });
         const keepAwake = _internalEffect(() => { inner.get(); });
-        entry = { inner, keepAwake };
+        hideHandle(keepAwake);
+        labelMapRow(itemSignal, inner, key);
+        entry = { inner, keepAwake, itemSignal };
         cache.set(key, entry);
       }
       if (entry.paused) {
@@ -148,4 +165,7 @@ export function mapWithKey(keyOrProp, mapFn) {
       cache.clear();
     },
   }));
+  // Expose the per-key cache to kensington/inspect. The meta only exists while it is active.
+  attachSignalRows(handle, cache, mapFn.name);
+  return handle;
 }

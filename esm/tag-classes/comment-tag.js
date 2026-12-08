@@ -1,3 +1,5 @@
+import { __slim__ } from '../attributes.js';
+import { attachHandleElement, inspectState, recordTagOrigin, tagOriginOf } from '../lib/inspect/hook.js';
 import { addOnStop, trackForStop } from '../lib/reactive/dom-tracker.js';
 import { withRuntimeValidation } from '../lib/reactive/runtime-guard.js';
 import { _internalEffect, isKensingtonSignal } from '../lib/reactive/signal.js';
@@ -13,6 +15,10 @@ export default class CommentTag {
     this.text = text;
     this.validationLevel = validationLevel;
     this.logger = logger;
+    // The line that made a reactive comment names its anchor effect in inspect.
+    if (!__slim__ && inspectState.active && isKensingtonSignal(text)) {
+      recordTagOrigin(this);
+    }
   }
 
   #normalize(raw) {
@@ -69,6 +75,10 @@ export default class CommentTag {
         if (text === null) { return; }
         c.nodeValue = text;
       });
+      // Inspect describes the effect by its comment, so a row on the page is not taken for a leak.
+      if (!__slim__ && inspectState.active) {
+        attachHandleElement(e, ref, '(comment)', 'inlineComment', tagOriginOf(this));
+      }
       const clearCache = () => { if (this.#domElement === comment) { this.#domElement = null; } };
       trackForStop(comment, () => e.stop());
       addOnStop(comment, clearCache);

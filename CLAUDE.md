@@ -9,7 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm test
 
 # Individual suites
-npm run test-esm        # ESM unit tests
+npm run test-esm        # ESM unit tests, then test-inspect
+npm run test-inspect    # inspect tests, run with KENSINGTON_INSPECT=1 (it is read once at import)
 npm run test-cjs        # CJS unit tests
 npm run test-ts         # TypeScript type-checking (tsc --noEmit)
 npm run test-browser    # Playwright browser tests
@@ -27,7 +28,7 @@ npm run build
 # Lint the whole project
 npm run lint
 
-# Build the dist/ browser bundles (full, slim, devtools, plus minified variants)
+# Build the dist/ browser bundles (full, slim, plus minified variants)
 npm run build-browser
 
 # Fetch latest HTML/SVG/MathML spec data (without rebuilding)
@@ -88,6 +89,10 @@ See `ARCHITECTURE.md` for the source-tree map, the `toString()`/`toElement()` da
 - SVG-capable element maps combine shared global, event, presentation, conditional, and XLink attribute-definition groups. Shared groups are exported from `kensington/attributes`, while per-element maps clone mutable array definitions so consumers can safely reuse or customize them.
 - Event handler attributes (`onclick`, `oninput`, and all `on*`) accept `[String, Function]`. Functions are valid at tag creation and wired via `addEventListener` in `toElement()`. In `toString()`, function values cannot be serialized. They are omitted, with the `handleFunctionValues` callback in `attributesStringFromObject` invoking `showInvalid` at that point rather than at creation time.
 - `prop` key: accepts a plain object mapping DOM property names to static values or signals. Applied in `toElement()` via `el[name] = value` (property assignment, not `setAttribute`). Property existence and writability are checked against the live element at render time via `isPropWritable()`. Silently ignored in `toString()`. TypeScript types are derived from `HTMLElementTagNameMap`/`SVGElementTagNameMap` via the `PropFor<Tag>` utility type in `types.d.ts`. Known writable properties are typed against the element's DOM interface. Arbitrary string keys (expandos) are also accepted via an index signature (`{ [key: string]: unknown }`).
+
+### Debugging reactive behavior
+
+Call `inspect()` from `kensington/inspect` instead of adding `console.log` to the runtime. It is off by default. In a Node script or test, set `KENSINGTON_INSPECT=1` before the process starts. For a live page, run `npx kensington-inspect`, open the page with `?__kensington_inspect__=1`, and query it with `curl http://127.0.0.1:4001/inspect`. See `agent-docs/inspect.md`.
 
 ### Testing setup
 

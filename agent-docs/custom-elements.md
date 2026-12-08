@@ -1,6 +1,6 @@
 # Custom elements
 
-Subdoc of the root `AGENTS.md`. Read this when integrating a web-component library (Web Awesome, Shoelace, Lit-based design systems, Material Web, FAST, Spectrum, etc.) or any vanilla custom element. The root file does not cover this material.
+> Use this file to integrate a web component library, such as Web Awesome, Shoelace, Lit-based design systems, Material Web, FAST, or Spectrum, or any vanilla custom element. A TypeScript design system example is in [examples/typescript.md](examples/typescript.md).
 
 ## Custom elements
 
@@ -75,7 +75,7 @@ const button = k.myButton({ variant: 'primary' }, [    // slot content as second
 How the pieces map to the DOM.
 
 - **Typed attributes (`label`, `size`, `variant`).** Render as HTML attributes via `setAttribute`. The custom element observes them and updates internally. Use this for static values and string-valued bindings.
-- **`prop`.** Assigns directly to the element's reactive property (`el.value = signalValue`). When registration is delayed, Kensington applies the properties after upgrade and reads the latest signal values. Use `prop` for complex values and properties with no HTML-attribute equivalent. See [DOM properties with `prop`](reactive.md#dom-properties-with-prop).
+- **`prop`.** Assigns directly to the element's reactive property (`el.value = signalValue`). When registration is delayed, Kensington applies the properties after upgrade and reads the latest signal values. Use `prop` for complex values and properties with no HTML-attribute equivalent. See [DOM properties with `prop`](reactive/dom-properties.md#dom-properties-with-prop).
 - **`on`.** Accepts any event name. Form components nearly always dispatch the standard DOM events (`input`, `change`, `focus`, `blur`) just like native form controls; bind those with `on: { input: handler }` and `on: { change: handler }`. Library-specific lifecycle events (component open/close hooks, validation hooks, etc.) are usually published under a library prefix. Look them up in the library's docs. Do not guess from the tag name. The handler receives the native event in both cases.
 - **Slot content.** Children pass through unchanged. Use the `slot="..."` attribute on a child to route it into a named slot.
 
@@ -91,9 +91,9 @@ import '<my-library>/dist/components/input/input.js';
 import '<my-library>/dist/components/button/button.js';
 ```
 
-SSR plus `prop`. The SSR HTML contains no `prop` values (only the regular attributes). On the client, `registerComponents` re-runs the component, `.toElement()` rebuilds the subtree, and the `prop` assignments land on the live, upgraded custom element. See **SSR plus hydration plus custom elements** under DOM properties with `prop` in the root AGENTS.md.
+SSR plus `prop`. The SSR HTML contains no `prop` values (only the regular attributes). On the client, `registerComponents` re-runs the component, `.toElement()` rebuilds the subtree, and the `prop` assignments land on the live, upgraded custom element. See **SSR plus hydration plus custom elements** under [DOM properties with `prop`](core.md#dom-properties-with-prop).
 
-A larger example combining custom elements with `htmx` attribute namespaces and module augmentation lives in `agent-docs/examples.md` under **TypeScript. Design system with custom elements, htmx, and module augmentation**.
+A larger example combining custom elements with `htmx` attribute namespaces and module augmentation lives in [examples/typescript.md](examples/typescript.md) under **TypeScript. Design system with custom elements, htmx, and module augmentation**.
 
 ## Generating tag methods from a custom-elements manifest
 

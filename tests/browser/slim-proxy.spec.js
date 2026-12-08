@@ -1,6 +1,6 @@
 // Proxy-specific edge-case tests for the slim build. The general tag dispatch is exercised
 // by browser.spec.js and signals.spec.js running against the slim bundles. This file covers
-// the host coercions and devtools-style accesses where a Proxy can silently misbehave.
+// the host coercions and debugger-style accesses where a Proxy can silently misbehave.
 
 import { expect, test } from '@playwright/test';
 

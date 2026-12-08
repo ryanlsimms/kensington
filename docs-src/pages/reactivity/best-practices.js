@@ -39,7 +39,7 @@ submitting.set(true); // button becomes disabled`),
       t.code('transform()'),
       ' callback re-runs every time its dependencies change. A bare ',
       t.code('signal()'),
-      ' call inside the callback creates a brand-new instance on each re-run. Local interactive state resets to its initial value and the previous instance becomes a sleeping orphan in the devtools Signals tab.',
+      ' call inside the callback creates a brand-new instance on each re-run. Local interactive state resets to its initial value and the previous instance becomes a sleeping orphan.',
     ]),
     t.p([
       'Pass a stable ',

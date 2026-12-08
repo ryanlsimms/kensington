@@ -26,6 +26,7 @@ export default [
       '**/node_modules/**',
       'local-notes/**',
       'eval/**',
+      '.claude/**',
     ],
   },
   {

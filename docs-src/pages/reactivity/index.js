@@ -4,9 +4,9 @@ import { githubLink } from '../../components/ui.js';
 import { reactivityBatching } from './batching.js';
 import { reactivityBestPractices } from './best-practices.js';
 import { reactivityCleanup } from './cleanup.js';
-import { reactivityDevtools } from './devtools.js';
 import { reactivityExistingElements } from './existing-elements.js';
 import { reactivityInTemplates } from './in-templates.js';
+import { reactivityInspect } from './inspect.js';
 import { reactivityIntro } from './intro.js';
 import { reactivityKeyedLists } from './keyed-lists.js';
 import { reactivityLifecycle } from './lifecycle.js';
@@ -101,10 +101,14 @@ export function reactivitySidebar() {
         ]),
       ]),
       t.li([
-        t.a({ href: '#devtools' }, 'Devtools'),
+        t.a({ href: '#inspect' }, 'Inspect'),
         t.ul([
-          t.li(t.a({ href: '#devtools-setup' }, 'Setup')),
-          t.li(t.a({ href: '#devtools-panel' }, 'Panel')),
+          t.li(t.a({ href: '#inspect-on' }, 'Turn it on')),
+          t.li(t.a({ href: '#inspect-summary' }, 'Read the summary')),
+          t.li(t.a({ href: '#inspect-measure' }, 'Measure one action')),
+          t.li(t.a({ href: '#inspect-drill' }, 'Drill down')),
+          t.li(t.a({ href: '#inspect-terminal' }, 'From a terminal')),
+          t.li(t.a({ href: '#inspect-limits' }, 'Limits')),
         ]),
       ]),
       t.li(t.a({ href: '#known-tradeoffs' }, 'Known tradeoffs')),
@@ -130,7 +134,7 @@ export function reactivityContent() {
     reactivitySsr(),
     reactivityLiveSignals(),
     reactivityBestPractices(),
-    reactivityDevtools(),
+    reactivityInspect(),
     reactivityKnownTradeoffs(),
   ];
 }

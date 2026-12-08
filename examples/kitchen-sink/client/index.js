@@ -1,5 +1,4 @@
 import '../components/sortable-list.js';
-import 'kensington/devtools';
 
 import { registerComponents } from '#kensington';
 

@@ -367,7 +367,7 @@ export async function liveServer({
     sig._liveName = name;
     const origSet = sig.set.bind(sig);
     sig.set = valueOrFn => {
-      const resolved = typeof valueOrFn === 'function' ? valueOrFn(sig.value) : valueOrFn;
+      const resolved = typeof valueOrFn === 'function' ? valueOrFn(sig._readInternal()) : valueOrFn;
       if (!checkSerializable(name, resolved)) { return; }
 
       // Commit registry, persistence, broadcast, and Lamport state before

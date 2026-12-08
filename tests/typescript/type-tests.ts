@@ -701,3 +701,130 @@ const _effectDiv: ContentTag = t.div().effect(() => {}).effect(() => {});
 t.circle().effect<SVGCircleElement>(el => { el.r.baseVal.value = 10; });
 // @ts-expect-error - effect callback receives an element, not a string
 t.div().effect((el: string) => {});
+
+// kensington/inspect
+import { inspect as inspectGraph } from 'kensington/inspect';
+import type { InspectArgs, InspectFormat, InspectListOptions, InspectOptions } from 'kensington/inspect';
+import distInspect, { inspect as inspectDist } from 'kensington/dist/inspect';
+
+const inspectOptions: InspectOptions = { kind: 'unused', sort: 'time', limit: 0 };
+const inspectListings: InspectListOptions[] = [
+  { kind: 'effect' },
+  { sort: 'time' },
+  { group: 'source' },
+  { selector: '#save' },
+  { selector: '#save', sort: 'time' },
+  { selector: '#save', group: 'source' },
+];
+inspectListings.forEach(options => inspectGraph(options));
+// @ts-expect-error options without a listing field produce a summary
+const inspectLimitOnly: InspectListOptions = { limit: 5 };
+inspectGraph({ limit: 5 });
+const inspectCheckpoint: string | null = inspectGraph.checkpoint();
+inspectGraph.why('#save', { since: inspectCheckpoint });
+inspectGraph({ group: 'source' });
+inspectGraph({ group: 'label', kind: 'effect' });
+inspectGraph({ selector: '#save' });
+inspectGraph({ format: 'json' });
+function inspectSummary(format?: InspectFormat): string {
+  // @ts-expect-error an explicit limit requires a text summary
+  inspectGraph({ format, limit: 5 });
+  return inspectGraph({ format, since: inspectCheckpoint });
+}
+inspectSummary('text');
+inspectSummary();
+const distInspectReport: string = distInspect({ format: 'json' });
+inspectDist.why('#save', { limit: 1 });
+// @ts-expect-error the dist entry has the same option restrictions
+inspectDist(57, { limit: 1 });
+const globalInspectReport: string | undefined = globalThis.__kensington_inspect__?.();
+globalThis.__kensington_inspect_allow__ = true;
+globalThis.__kensington_inspect_quiet__ = true;
+// @ts-expect-error browser flags take booleans
+globalThis.__kensington_inspect_quiet__ = '1';
+// @ts-expect-error the global may be absent while Inspect is off
+globalThis.__kensington_inspect__();
+// @ts-expect-error unknown format
+inspectGraph({ format: 'xml' });
+// @ts-expect-error unknown group
+inspectGraph({ group: 'nope' });
+const inspectText: string = inspectGraph();
+inspectGraph(57);
+inspectGraph('cart');
+inspectGraph(signal(0));
+inspectGraph(effect(() => {}));
+inspectGraph(inspectOptions);
+// @ts-expect-error unknown kind
+inspectGraph({ kind: 'nope' });
+// @ts-expect-error JSON output goes with a summary only
+inspectGraph({ kind: 'effect', format: 'json' });
+inspectGraph({ since: inspectCheckpoint, format: 'json' });
+inspectGraph({ kind: 'effect', format: 'text' });
+// @ts-expect-error JSON summaries do not take a limit
+inspectGraph({ since: inspectCheckpoint, limit: 5, format: 'json' });
+// @ts-expect-error grouping and sorting are distinct views
+inspectGraph({ group: 'source', sort: 'time' });
+// @ts-expect-error signals have no run time to sort by
+inspectGraph({ kind: 'signal', sort: 'time' });
+// @ts-expect-error selectors list bindings
+inspectGraph({ kind: 'effect', selector: '#save' });
+inspectGraph('cart', { since: inspectCheckpoint, limit: 0 });
+inspectGraph(57, { since: inspectCheckpoint });
+inspectGraph(signal(0), { since: inspectCheckpoint });
+inspectGraph(effect(() => {}), { since: inspectCheckpoint });
+function lookupInspectTarget(target: string | number, options?: { since: string | null }): string {
+  inspectGraph('cart', options);
+  inspectGraph(57, options);
+  return inspectGraph(target, options);
+}
+lookupInspectTarget(57, { since: inspectCheckpoint });
+function forwardInspect(...args: InspectArgs): string {
+  return inspectGraph(...args);
+}
+const inspectArgs: Parameters<typeof inspectGraph> = ['cart', { since: inspectCheckpoint, limit: 2 }];
+forwardInspect(...inspectArgs);
+forwardInspect(57, { since: inspectCheckpoint });
+forwardInspect();
+// @ts-expect-error forwarding preserves the lookup option restrictions
+forwardInspect(57, { limit: 2 });
+// @ts-expect-error grouping counts current entities
+inspectGraph({ group: 'source', since: inspectCheckpoint });
+inspectGraph(t.div());
+// @ts-expect-error limit goes with a query string only
+inspectGraph(57, { limit: 0 });
+const inspectQueryOptions = { since: inspectCheckpoint, limit: 0 };
+// @ts-expect-error only string queries accept limit, even in a prebuilt options object
+inspectGraph(57, inspectQueryOptions);
+// @ts-expect-error a query takes only limit and since
+inspectGraph('cart', { kind: 'effect' });
+const inspectListingOptions = { kind: 'effect', since: inspectCheckpoint } as const;
+// @ts-expect-error stored listing options still cannot be used for an ID lookup
+inspectGraph(57, inspectListingOptions);
+// @ts-expect-error stored listing options still cannot be used for a handle lookup
+inspectGraph(signal(0), inspectListingOptions);
+// @ts-expect-error stored listing options still cannot be used for a string query
+inspectGraph('cart', inspectListingOptions);
+// @ts-expect-error stored listing options still cannot be used for a why call
+inspectGraph.why('cart', inspectListingOptions);
+inspectGraph.why('#save', { limit: 2 });
+// @ts-expect-error why takes limit
+inspectGraph.why('#save', { matches: 2 });
+const inspectRepeatOptions = { format: 'json', times: 3 } as const;
+const inspectSummaryOptions = { format: 'json', since: inspectCheckpoint } as const;
+inspectGraph(inspectSummaryOptions);
+inspectGraph.repeat(() => {}, inspectRepeatOptions);
+// @ts-expect-error repeat-only keys are rejected even in a stored options object
+inspectGraph(inspectRepeatOptions);
+// @ts-expect-error repeat does not accept a checkpoint
+inspectGraph.repeat(() => {}, inspectSummaryOptions);
+const inspectListingWithWait = { kind: 'effect', wait: 5 } as const;
+// @ts-expect-error listings do not accept repeat-only keys either
+inspectGraph(inspectListingWithWait);
+const inspectRepeatSync: Promise<string> = inspectGraph.repeat(index => index + 1);
+const inspectRepeatAsync: Promise<string> = inspectGraph.repeat(async index => index + 1);
+void inspectLimitOnly;
+void inspectRepeatSync;
+void inspectRepeatAsync;
+void distInspectReport;
+void globalInspectReport;
+void inspectText;

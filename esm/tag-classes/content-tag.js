@@ -1,4 +1,6 @@
 import { __slim__ } from '../attributes.js';
+import { inspectState, noteBindingSlot, noteKeyedPatch, recordTagOrigin, tagOriginOf } from '../lib/inspect/hook.js';
+import { isProxyValue } from '../lib/inspect/shared.js';
 import { hasLostBrowsingContext, isConnectedToDom, markContentTracked, stopLostBrowsingContext,
   stopRemoved, stopTracked } from '../lib/reactive/dom-tracker.js';
 import {
@@ -107,6 +109,60 @@ function collectInto(items, out, seen) {
   }
 }
 
+// How deep attribute values are searched for a signal, as in { data: { bs: { toggle: signal } } },
+// and how many entries of each level. A prop can hold a large array of data, which holds no signal
+// an attribute binds.
+const SIGNAL_SEARCH_DEPTH = 3;
+const SIGNAL_SEARCH_KEYS = 64;
+
+// Whether an attribute value holds a signal, directly or in a nested object or array. Only called
+// while kensington/inspect is active. A Proxy, such as another library's reactive object, is not
+// searched, since its traps could track reads, where Node can tell one apart.
+function holdsSignal(value, depth) {
+  if (value === null || typeof value !== 'object' || isProxyValue(value)) {
+    return false;
+  }
+  if (isKensingtonSignal(value)) {
+    return true;
+  }
+  if (depth === 0 || isKensingtonTag(value) || ArrayBuffer.isView(value)) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    const count = Math.min(value.length, SIGNAL_SEARCH_KEYS);
+    for (let index = 0; index < count; index++) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, index);
+      if (descriptor !== undefined && 'value' in descriptor && holdsSignal(descriptor.value, depth - 1)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  // Reads data properties only. Running an app getter here would change what the tag renders.
+  for (const key of Object.keys(value).slice(0, SIGNAL_SEARCH_KEYS)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor !== undefined && 'value' in descriptor && holdsSignal(descriptor.value, depth - 1)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether a tag binds a signal in its own attributes or content, so inspect records where it was created.
+function hasSignalBinding(attrs, content) {
+  for (const item of content) {
+    if (isKensingtonSignal(item)) {
+      return true;
+    }
+  }
+  try {
+    return holdsSignal(attrs, SIGNAL_SEARCH_DEPTH);
+  } catch {
+    // A Proxy trap that throws. Inspect then names the line from the binding's own stack.
+    return false;
+  }
+}
+
 function collectContent(items, seen) {
   const out = [];
   if (Array.isArray(items)) {
@@ -196,6 +252,10 @@ export default class ContentTag {
       supportedNamespaces: [HTML_NAMESPACE],
     };
     this.encodeContent = options.encodeContent;
+    // The slim core records nothing for inspect, so the slim build drops this.
+    if (!__slim__ && inspectState.active && hasSignalBinding(attrs, this.content)) {
+      recordTagOrigin(this);
+    }
   }
 
   _resolveNamespace(parentContext) {
@@ -249,6 +309,10 @@ export default class ContentTag {
 
   effect(fn) {
     this.#effectCallbacks.push(fn);
+    // A tag effect takes its line from the tag, like a binding. A tag with no binding has none yet.
+    if (!__slim__ && inspectState.active && tagOriginOf(this) === undefined) {
+      recordTagOrigin(this);
+    }
     return this;
   }
 
@@ -405,7 +469,8 @@ export default class ContentTag {
     // never need one, so this avoids the WeakRef + helper closures + return object that
     // createLifecycle allocates.
     let lifecycle = null;
-    const ensureLifecycle = () => (lifecycle ??= createLifecycle({ element, persist }));
+    const origin = !__slim__ && inspectState.active ? tagOriginOf(this) : undefined;
+    const ensureLifecycle = () => (lifecycle ??= createLifecycle({ element, persist, origin }));
     let hasSignalContent = false;
     const rendered = _keyedRow ? { tag: this, attrs: new Map(), events: [], props: new Map(), children: [] } : null;
     const writeAttribute = (el, name, value) => {
@@ -426,7 +491,13 @@ export default class ContentTag {
       attributes, ensureLifecycle, expandedAttributeValidator(this), preparation?.snapshots,
     );
     if (previous) {
-      stopTracked(element);
+      // The row is patched in place, so inspect does not list its old bindings as stopped on the page.
+      noteKeyedPatch(true);
+      try {
+        stopTracked(element);
+      } finally {
+        noteKeyedPatch(false);
+      }
       previous.tag.#domElement = null;
       for (const [name, handler] of previous.events) {
         element.removeEventListener(name, handler);
@@ -564,9 +635,10 @@ export default class ContentTag {
           first = contentParent.insertBefore(ownerDocument.createComment(''), before);
           last = contentParent.insertBefore(ownerDocument.createComment(''), before);
         }
-        ensureLifecycle().signalEffect(item, (_el, val) => {
+        const binding = ensureLifecycle().signalEffect(item, (_el, val) => {
           reconcile(contentParent, first, last, Array.isArray(val) ? val : [val], childOpts);
         }, '(content)');
+        noteBindingSlot(binding, first, last);
       } else if (isKensingtonTag(item)) {
         if (old?.item === item) { return old; }
         const updated = old && item._patchKeyedElement?.(old.first, childOpts);

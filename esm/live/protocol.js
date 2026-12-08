@@ -27,7 +27,7 @@
 // The optional `persist` boolean on SUBSCRIBE declares the per-name
 // persistence policy. Default false. The first declaration the server sees
 // wins; subsequent declarations with a different value warn but keep the
-// stored policy. See `agent-docs/live-signals.md` for the user-facing
+// stored policy. See `agent-docs/live/server.md` for the user-facing
 // description.
 //
 // Writes. Every client-side `.set` (both `.set(value)` and `.set(fn)`)
