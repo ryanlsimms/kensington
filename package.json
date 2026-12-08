@@ -34,9 +34,14 @@
     "./dist/slim": "./dist/kensington.slim.js",
     "./dist/slim/min": "./dist/kensington.slim.min.js",
     "./attributes": {
-      "types": "./attributes.d.ts",
-      "import": "./esm/attributes.js",
-      "require": "./cjs/attributes.js"
+      "import": {
+        "types": "./attributes.d.ts",
+        "default": "./esm/attributes.js"
+      },
+      "require": {
+        "types": "./cjs/attributes.d.ts",
+        "default": "./cjs/attributes.js"
+      }
     },
     ".": {
       "import": {
@@ -44,7 +49,7 @@
         "default": "./esm/index.js"
       },
       "require": {
-        "types": "./types.d.ts",
+        "types": "./cjs/index.d.ts",
         "default": "./cjs/index.js"
       }
     }
@@ -79,7 +84,7 @@
     "test-browser": "npx playwright test --config ./tests/browser/playwright.config.js",
     "test-esm": "node --test \"./tests/esm/esm-test.js\"",
     "test-cjs": "node --test \"./tests/cjs/cjs-test.js\"",
-    "test-ts": "tsc --noEmit -p tests/typescript/tsconfig.json && echo 'TypeScript types OK'",
+    "test-ts": "tsc --noEmit -p tests/typescript/tsconfig.json && tsc --noEmit -p tests/typescript/tsconfig.cjs.json && echo 'TypeScript types OK'",
     "test-cli": "node --test \"./tests/html-to-kensington-test.js\"",
     "benchmark": "node tests/benchmark.js",
     "dom-server": "node --watch-path=./tests/browser/pages --watch-path=./esm ./tests/browser/server/html-server.js"

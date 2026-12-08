@@ -47,4 +47,11 @@ await result.write({
 
 fs.writeFileSync(path.resolve(root, 'cjs/package.json'), '{\n  "type": "commonjs"\n}\n', 'utf8');
 
+// The root declarations are ES modules because package.json sets the type to module, so a
+// CommonJS consumer compiled with module node16 cannot require them. A copy under cjs/, whose
+// package.json sets the type to commonjs, declares the same exports as CommonJS. The default
+// export matches the exports.default that Rollup writes.
+fs.copyFileSync(path.resolve(root, 'types.d.ts'), path.resolve(root, 'cjs/index.d.ts'));
+fs.copyFileSync(path.resolve(root, 'attributes.d.ts'), path.resolve(root, 'cjs/attributes.d.ts'));
+
 console.log('cjs module written');
