@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0-signals.31] - 2026-12-08
 
 ### Added
 - Added `tag.effect(fn)` for reactive side effects owned by a tag. Effects start on connection, stop on normal removal, and pause/resume with own or inherited `persist: true`.
