@@ -1,6 +1,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { default: Kensington, t } = require('kensington');
@@ -253,5 +254,24 @@ describe('package contents', () => {
       .map(file => path.relative(cjsDir, file))
       .filter(file => !fs.existsSync(path.join(ROOT, 'esm', file)));
     assert.deepStrictEqual(stale, []);
+  });
+
+  it('does not require url, so it can be bundled for the browser', () => {
+    const offending = listJsFiles(path.join(ROOT, 'cjs'))
+      .filter(file => /require\((?:'url'|"url"|'node:url'|'u' \+ 'rl')\)/.test(fs.readFileSync(file, 'utf8')))
+      .map(file => path.relative(ROOT, file));
+    assert.deepStrictEqual(offending, []);
+  });
+
+  it('loads under jsdom when document.baseURI is about:blank', () => {
+    const source = `
+      const { JSDOM } = require('jsdom');
+      globalThis.document = new JSDOM('').window.document;
+      require('kensington');
+      console.log(document.baseURI);
+    `;
+    const result = spawnSync(process.execPath, ['--eval', source], { cwd: __dirname, encoding: 'utf8' });
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.strictEqual(result.stdout.trim(), 'about:blank');
   });
 });

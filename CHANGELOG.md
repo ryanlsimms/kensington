@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - Explicit boolean tokens for ARIA and enumerated HTML attributes.
 - CommonJS builds remove stale files from `cjs/` before writing new output.
+- `require('kensington')` loads under jsdom when `document.baseURI` is `about:blank`.
+- The CommonJS build avoids requiring Node’s `url` module so it can be bundled for browsers.
 
 ## [1.0.1] - 2026-08-19
 
