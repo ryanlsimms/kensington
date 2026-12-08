@@ -12,6 +12,7 @@ if (!existsSync(join(root, '.git'))) {
 const links = [
   { dir: 'tests/esm/node_modules', target: '../../..' },
   { dir: 'tests/cjs/node_modules', target: '../../..' },
+  { dir: 'tests/treeshake/node_modules', target: '../../..' },
   { dir: 'tests/typescript/node_modules', target: '../../..' },
   { dir: 'examples/kitchen-sink/node_modules', target: '../../..' },
 ];
