@@ -99,6 +99,7 @@ export default class Kensington {
     }
     const kebabAttributes = Object.fromEntries(Object.entries(allowedAttributes).map(([k,v]) => [camelToKebab(k), v]));
     return this.createTag(tagName, kebabAttributes, ContentTag, {
+      customAttributeNames: new Set(Object.keys(kebabAttributes)),
       includeGlobalAttributes: true,
       includeGlobalEvents: true,
     });
@@ -173,6 +174,7 @@ export default class Kensington {
       includeSvgGlobalAttributes = false,
       namespace,
       supportedNamespaces,
+      customAttributeNames,
     } = options;
     const defaultNamespace = namespace ?? HTML_NAMESPACE;
     const namespacePolicy = {
@@ -236,6 +238,7 @@ export default class Kensington {
         attributes,
         content,
         contentIsLiteral,
+        customAttributeNames,
         encodeContent,
         indentationLevel: this.indentationLevel,
         logger: this.logger,

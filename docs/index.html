@@ -186,13 +186,36 @@ t.meta({ charset: 'utf-8' });</code></pre>
     <ul>
       <li><strong>camelCase &rarr; kebab-case:</strong> <code>{ dataBsToggle: 'collapse' }</code> &rarr; <code>data-bs-toggle="collapse"</code></li>
       <li><strong>Nested objects flatten:</strong> <code>{ data: { bs: { toggle: 'collapse' } } }</code> &rarr; <code>data-bs-toggle="collapse"</code></li>
-      <li><strong>Boolean attributes:</strong> <code>{ checked: true }</code> &rarr; <code>checked</code>; <code>{ checked: false }</code> &rarr; attribute omitted</li>
+      <li><strong>Boolean attributes:</strong> <code>{ checked: true }</code> and <code>{ checked: '' }</code> both render <code>checked</code>. Use <code>{ checked: 'checked' }</code> to render <code>checked="checked"</code>. TypeScript accepts lowercase and uppercase names. Runtime validation also accepts mixed ASCII case. Use <code>false</code>, <code>null</code> or <code>undefined</code> to omit the attribute.</li>
       <li><strong>class as array:</strong> <code>{ class: ['foo', 'bar'] }</code> &rarr; <code>class="foo bar"</code></li>
       <li><strong>style as object:</strong> <code>{ style: { backgroundColor: 'red', zIndex: 2 } }</code> &rarr; <code>style="background-color: red; z-index: 2"</code>. camelCase keys convert to kebab-case. <code>null</code>, <code>undefined</code>, and <code>false</code> values are silently omitted. In TypeScript, the style object is typed with <a href="https://www.npmjs.com/package/csstype">csstype</a> for autocomplete on property names and values.</li>
       <li><strong>Always allowed:</strong> <code>data-*</code> and all <a href="https://html.spec.whatwg.org/multipage/dom.html#global-attributes">global HTML attributes</a></li>
       <li><strong>on key:</strong> <code>{ on: { myCustomEvent: handler } }</code> wires event listeners via <code>addEventListener</code> with event names passed verbatim. Use this for custom and camelCase event names that <code>on*</code> attributes cannot express. Silently ignored in <code>.toString()</code>.</li>
       <li><strong>prop key:</strong> <code>{ prop: { value: 'hello' } }</code> assigns directly to DOM properties (<code>el.value = ...</code>) instead of using <code>setAttribute</code>. Silently ignored in <code>.toString()</code>. See <a href="#dom-properties">DOM properties</a>.</li>
     </ul>
+
+    <h3 id="enumerated-attributes">Empty strings and boolean shorthand</h3>
+    <p>When HTML allows an empty value for an enumerated attribute, pass <code>''</code> to render the bare name. The DOM element has the attribute with an empty value. Use <code>null</code> or <code>undefined</code> to omit the attribute. The presence shortcuts below also omit it for <code>false</code>.</p>
+    <pre><code class="language-javascript">t.div({ hidden: true }).toString();      // &lt;div hidden&gt;&lt;/div&gt;
+t.div({ hidden: false }).toString();     // &lt;div&gt;&lt;/div&gt;
+t.div({ popover: '' }).toString();       // &lt;div popover&gt;&lt;/div&gt;
+t.video({ preload: false }).toString();  // &lt;video preload="none"&gt;&lt;/video&gt;</code></pre>
+    <p>TypeScript and strict validation accept these boolean shortcuts alongside the HTML keywords.</p>
+    <ul>
+      <li><code>hidden</code>, <code>popover</code>, <code>crossorigin</code>, <code>download</code> and <code>sandbox</code> use a bare attribute for <code>true</code> and omit it for <code>false</code>. Pass a string to suggest a download filename or grant specific iframe permissions. A bare <code>sandbox</code> applies all restrictions.</li>
+      <li><code>autocapitalize</code>, <code>autocomplete</code> and <code>autocorrect</code> use <code>on</code> or <code>off</code>. Hidden inputs require autofill details for <code>autocomplete</code>.</li>
+      <li>Media <code>preload</code> uses <code>auto</code> or <code>none</code>.</li>
+      <li><code>translate</code> uses <code>yes</code> or <code>no</code>. <code>contenteditable</code>, <code>spellcheck</code> and <code>writingsuggestions</code> use <code>true</code> or <code>false</code> as strings.</li>
+    </ul>
+
+    <h3 id="hidden-input-autocomplete">Autocomplete on forms and controls</h3>
+    <p>Forms accept <code>on</code>, <code>off</code>, or their boolean shorthand. Compatible inputs, selects, and textareas also accept ordered autofill details. The field must match the control. For example, <code>current-password</code> is valid for a password input, and <code>webauthn</code> is available on inputs and textareas. Input types such as checkbox do not accept this attribute.</p>
+    <p>When you supply <code>autocomplete</code> on a hidden input, include a field name such as <code>email</code>. Optional tokens follow the <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill-detail-tokens">WHATWG autofill order</a>.</p>
+    <pre><code class="language-javascript">t.input({ type: 'hidden', autocomplete: 'section-order shipping postal-code' });
+t.input({ type: 'hidden', autocomplete: 'work email' });
+t.input({ type: 'hidden', autocomplete: 'username webauthn' });</code></pre>
+    <p>Start with an optional <code>section-*</code> group, then optional <code>shipping</code> or <code>billing</code>. Contact qualifiers such as <code>home</code> and <code>work</code> can precede contact fields only. Put <code>webauthn</code> last if used.</p>
+    <p>Hidden inputs accept autofill details only. TypeScript checks string literals and unions, and Kensington checks dynamic strings at runtime. Invalid values throw in <code>error</code> mode. In <code>warn</code> mode Kensington logs a warning and omits the attribute. In <code>off</code> mode it omits the attribute silently.</p>
 
     <h3 id="lists">Rendering lists</h3>
 

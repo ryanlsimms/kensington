@@ -22,6 +22,7 @@ export default [
       'local-notes/**',
       'docs-src/**',
       '**/node_modules/**',
+      '.claude/**',
     ],
   },
   {

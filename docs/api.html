@@ -81,7 +81,7 @@
         <tr><th>Option</th><th>Default</th><th>Description</th></tr>
       </thead>
       <tbody>
-        <tr><td data-label="Option"><code>validationLevel</code></td><td data-label="Default"><code>'off'</code></td><td data-label="Description">Attribute validation behavior. <code>'off'</code> disables validation entirely (required for the slim build). <code>'warn'</code> logs via <code>logger</code>. <code>'error'</code> throws.</td></tr>
+        <tr><td data-label="Option"><code>validationLevel</code></td><td data-label="Default"><code>'off'</code></td><td data-label="Description"><code>'off'</code> skips validation diagnostics and is required for the slim build. <code>'warn'</code> logs via <code>logger</code>. <code>'error'</code> throws. Rendering rules still apply in every mode.</td></tr>
         <tr><td data-label="Option"><code>additionalNamespaces</code></td><td data-label="Default">—</td><td data-label="Description">Allow extra attribute prefixes on all elements, e.g. <code>'hx'</code> for htmx <code>hx-*</code> attributes or <code>'x'</code> for Alpine.js.</td></tr>
         <tr><td data-label="Option"><code>additionalGlobalAttributes</code></td><td data-label="Default">—</td><td data-label="Description">Allow specific extra attributes on all elements. Same validator format as <code>createCustomTag</code>.</td></tr>
         <tr><td data-label="Option"><code>indentationLevel</code></td><td data-label="Default"><code>2</code></td><td data-label="Description">Spaces per indentation level in <code>.toString()</code> output. Set to <code>0</code> to disable indentation.</td></tr>
@@ -259,7 +259,7 @@ import { t } from 'https://cdn.jsdelivr.net/npm/kensington/dist/kensington.min.j
 
     <h3>Slim build</h3>
 
-    <p>Proxy-based class with no per-element attribute spec data. About 9&times; smaller minified (~136 KB to ~15 KB). Throws if <code>validationLevel</code> is anything other than <code>'off'</code>. See <a href="index.html#dev-vs-prod">Dev vs production</a> for the recommended workflow.</p>
+    <p>The slim build uses a proxy and omits the full per-element validation maps. It requires <code>validationLevel: 'off'</code> and retains boolean shorthand and autocomplete rendering rules. See <a href="index.html#dev-vs-prod">Dev vs production</a> for setup.</p>
 
     <pre><code class="language-javascript">import Kensington from 'kensington/dist/slim';
 

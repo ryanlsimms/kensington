@@ -120,11 +120,12 @@ export default class Kensington {
     });
   }
 
-  createCustomTag(tagName) {
+  createCustomTag(tagName, allowedAttributes = {}) {
     if (typeof tagName !== 'string' || !tagName) {
       throw new Error(`createCustomTag: tagName must be a non-empty string; got: ${JSON.stringify(tagName)}`);
     }
-    return this.createTag(tagName, ContentTag, {});
+    const customAttributeNames = new Set(Object.keys(allowedAttributes ?? {}).map(camelToKebab));
+    return this.createTag(tagName, ContentTag, { customAttributeNames });
   }
 
   createContentTag(tagName) {
@@ -165,6 +166,7 @@ export default class Kensington {
   createTag(tagName, Klass, options) {
     const {
       contentIsLiteral = false,
+      customAttributeNames,
       encodeContent = true,
       namespace,
       supportedNamespaces,
@@ -206,6 +208,7 @@ export default class Kensington {
         attributes,
         content,
         contentIsLiteral,
+        customAttributeNames,
         encodeContent,
         indentationLevel: this.indentationLevel,
         logger: this.logger,

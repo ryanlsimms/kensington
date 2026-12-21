@@ -152,14 +152,20 @@ export default function parseData(htmlData, svgData, mathData, {
 
   // eslint-disable-next-line no-template-curly-in-string
   const numberTsType = 'number | `${number}`';
+  const booleanTsType = 'boolean | null | undefined';
 
   function getAttributeType(attr) {
-    const values = (attr.value ?? []).filter(value => value !== 'the empty string' && value !== '');
+    const values = (attr.value ?? []).filter(Boolean)
+      .map(value => value === 'the empty string' ? '""' : value);
+    if (attr.booleanPresence) {
+      return ['[String, Boolean]', `string | ${booleanTsType}`];
+    }
     if (attr.attribute === 'value') {
       return ['[Number,String]', 'number | string'];
     }
     if (values[0]?.toLowerCase?.() === 'boolean attribute') {
-      return ['Boolean', 'boolean'];
+      const name = attr.attribute;
+      return [`[Boolean, '', '${name}']`, `${booleanTsType} | "" | "${name}" | "${name.toUpperCase()}"`];
     }
     if ([
       'Valid non-negative integer greater than zero',
@@ -189,10 +195,22 @@ export default function parseData(htmlData, svgData, mathData, {
       return ['[Number,String]', 'number | string'];
     }
     if (values.length && values.every(value => /^".*"$/.test(value))) {
-      return [
-        `['${values.map(v => v.slice(1, -1)).join("', '")}']`,
-        values.join(' | '),
-      ];
+      if (attr.attribute === 'autocomplete' && attr.elements.includes('form')) {
+        // The form's on/off keywords are ASCII case-insensitive.
+        const spellings = values.flatMap(value => Array.from(value).reduce(
+          (prefixes, character) => prefixes.flatMap(prefix =>
+            [...new Set([character.toLowerCase(), character.toUpperCase()])].map(letter => prefix + letter)),
+          [''],
+        ));
+        values.splice(0, values.length, ...spellings);
+      }
+      const validators = values.map(value => `'${value.slice(1, -1)}'`);
+      if (values.includes('""') && !booleanAttributeTokens?.has(attr.attribute)) {
+        // The renderer uses a bare attribute for true and omits false.
+        validators.push('Boolean');
+        values.push(booleanTsType);
+      }
+      return [`[${validators.join(', ')}]`, values.join(' | ')];
     }
     if (attr.attribute.startsWith('on')) {
       return ['[String, Function]', 'string | ((event: Event) => void)'];
@@ -204,7 +222,7 @@ export default function parseData(htmlData, svgData, mathData, {
     const [value, type] = getAttributeType(attr);
     return {
       name: attr.attribute,
-      type: booleanAttributeTokens?.has(attr.attribute) ? `${type} | boolean | null | undefined` : type,
+      type: booleanAttributeTokens?.has(attr.attribute) ? `${type} | ${booleanTsType}` : type,
       value,
     };
   }

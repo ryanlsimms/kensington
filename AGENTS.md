@@ -59,7 +59,10 @@ The first argument to any tag method is a plain object. It accepts HTML attribut
 
 - camelCase keys convert to kebab-case: `{ dataBsToggle: 'collapse' }` → `data-bs-toggle="collapse"`
 - Nested objects flatten: `{ data: { id: '1' } }` → `data-id="1"`
-- Boolean: `{ checked: true }` → `checked`; `{ checked: false }` → attribute omitted
+- Standard boolean attributes accept `true` or `''` to render the bare name, such as `checked`. Use `{ checked: 'checked' }` to render `checked="checked"`. Use `false`, `null` or `undefined` to omit it.
+- `hidden`, `popover`, `crossorigin`, `download`, and `sandbox` accept `true` for a bare attribute and `false` for omission. Enumerated HTML attributes accept `''` for a bare attribute wherever the spec explicitly allows an empty value.
+- Boolean `autocapitalize`, `autocomplete`, and `autocorrect` render `on` or `off`. Boolean media `preload` renders `auto` or `none`. Pass `null` or `undefined` to omit any of these attributes.
+- Compatible inputs, selects, and textareas accept ordered autofill details such as `autocomplete: 'section-order shipping postal-code'`. The field must match the control. Hidden inputs accept details only. Forms accept on/off toggles. Invalid values throw in `error` mode, warn and are omitted in `warn` mode, and are silently omitted in `off` mode.
 - `class` accepts a string or array: `{ class: ['a', 'b'] }` → `class="a b"`
 - `style` accepts an object: `{ style: { backgroundColor: 'red' } }` → `style="background-color: red"`. Keys can be camelCase or kebab-case. Values of `null`, `undefined`, `false`, or `''` are silently omitted.
 - `data-*` is always allowed. Use a WAI-ARIA 1.2 attribute directly or write `{ aria: { pressed: false } }` to render `aria-pressed="false"`. With validation enabled, use `additionalGlobalAttributes` for individual newer names or `additionalNamespaces: 'aria'` to allow the entire prefix.
@@ -127,6 +130,8 @@ t.div({ hxBoost: 'true', hxTarget: '#result' });
 ```
 
 ## Custom elements
+
+Explicit validators passed to `createCustomTag` override HTML boolean shorthand for those names.
 
 ```typescript
 import Kensington, { type ContentMethod } from 'kensington';

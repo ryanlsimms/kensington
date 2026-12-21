@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Boolean shorthand for `autocapitalize`, `autocomplete`, `autocorrect`, `crossorigin`, `download`, `hidden`, `popover`, `preload`, and `sandbox`.
+
+### Changed
+- Boolean `autocapitalize`, `autocomplete`, and `autocorrect` render `on`/`off`. Boolean `preload` renders `auto`/`none`. Use `null` or `undefined` to omit the attribute.
+- Validate `autocomplete` by element and input type. Invalid values throw in `error` mode, warn and are omitted in `warn` mode, and are silently omitted in `off` mode.
+
+### Fixed
+- Explicit custom validators override built-in boolean shorthand.
+- Accept empty strings where HTML permits them and name values such as `disabled="disabled"` for boolean attributes.
+- Allow `null` and `undefined` in TypeScript boolean attribute types.
+
 ## [1.0.2] - 2026-12-08
 
 ### Added

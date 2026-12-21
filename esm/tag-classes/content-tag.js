@@ -1,7 +1,10 @@
 import { isNameOnlyAttribute } from '../attributes.js';
-import attributesArrayFromObject from '../lib/attributes-array-from-object.js';
+import attributesArrayFromObject, {
+  isAutocompleteValid,
+  usesBuiltinAutocomplete,
+} from '../lib/attributes-array-from-object.js';
 import attributesStringFromObject from '../lib/attributes-string-from-object.js';
-import { normalizeBooleanAttribute } from '../lib/boolean-attributes.js';
+import { isBooleanAttribute, normalizeBooleanAttribute } from '../lib/boolean-attributes.js';
 import he from '../lib/he.js';
 import indent from '../lib/indent.js';
 import showInvalid from '../lib/show-invalid.js';
@@ -112,6 +115,7 @@ export default class ContentTag {
     this.prop = options.attributes?.prop ?? null;
     this.additionalGlobalAttributes = options.additionalGlobalAttributes ?? {};
     this.allowedAttributeMap = options.allowedAttributeMap ?? new Map();
+    this.customAttributeNames = options.customAttributeNames;
     this.contentIsLiteral = options.contentIsLiteral;
     this.indentationLevel = options.indentationLevel ?? 2;
     this.namespaces = options.namespaces;
@@ -193,6 +197,11 @@ export default class ContentTag {
     }
 
     const invalidAttributeValues = attributes.filter(([attr, value]) => {
+      const name = camelToKebab(attr);
+      if (value !== null && value !== undefined
+        && usesBuiltinAutocomplete(this.tagName, name, this.customAttributeNames?.has(name))) {
+        return !isAutocompleteValid(this.tagName, attributes, value);
+      }
       return !unallowedAttributes.includes(attr) && !this.attributeValueIsValid(attr, value); // skip value check for already-flagged attrs to avoid double-reporting
     });
     if (invalidAttributeValues.length) {
@@ -274,7 +283,12 @@ export default class ContentTag {
       ?? this.allowedAttributeMap.get(kebab)
       ?? this.additionalGlobalAttributes[kebab];
     if (type === undefined && isNameOnlyAttribute(kebab)) { return true; }
-    const normalized = normalizeBooleanAttribute(kebab, value);
+    // HTML boolean attributes also accept their own name in any ASCII case.
+    if (typeof value === 'string' && Array.isArray(type) && isBooleanAttribute(kebab, type)
+      && /^[a-z0-9-]+$/i.test(value) && value.toLowerCase() === kebab) {
+      return true;
+    }
+    const normalized = this.customAttributeNames?.has(kebab) ? value : normalizeBooleanAttribute(kebab, value);
     return this.validateAttributeByType(type, value)
       || (normalized !== value && this.validateAttributeByType(type, normalized));
   }
@@ -338,7 +352,9 @@ export default class ContentTag {
 
   attributeOptions(encode) {
     return {
+      tagName: this.tagName,
       attrsSet: this.allowedAttributeMap,
+      customAttributeNames: this.customAttributeNames,
       encode,
       onAriaAttribute: this.validationLevel === 'off'
         ? undefined

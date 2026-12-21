@@ -107,6 +107,7 @@ function svgAttributesType({
 }
 
 export default function buildDeclarations({
+  autofill,
   elements,
   globalAttributes,
   globalEvents,
@@ -235,6 +236,57 @@ type SvgPresentationAttributes = {
 ` : ''}
 ${elements.map(e => `type ${e.attributesTypeName} = ${e.tagType === 'SvgContent' || e.svgContextual ? svgAttributesType(e) : attributesType(e)};`).join('\n\n')}
 
+// Parse each literal before checking the ordered WHATWG grammar.
+// This avoids expanding all combinations of optional prefixes and suffixes.
+type HtmlSpace = " " | "\\t" | "\\n" | "\\f" | "\\r";
+type AutofillWords<S extends string, Word extends string = "", Words extends string[] = []> =
+  S extends \`\${infer Char}\${infer Rest}\`
+    ? Char extends HtmlSpace
+      ? AutofillWords<Rest, "", Word extends "" ? Words : [...Words, Word]>
+      : AutofillWords<Rest, \`\${Word}\${Char}\`, Words>
+    : Word extends "" ? Words : [...Words, Word];
+type AddressContext = "${autofill.addressContexts.join('" | "')}";
+type ContactContext = "${autofill.contactContexts.join('" | "')}";
+type ContactField = "${autofill.contactFields.join('" | "')}";
+type AutofillGroups = {
+  ${Object.entries(autofill.fieldsByGroup).map(([group, fields]) =>
+    `"${group}": ["${autofill.controlsByGroup[group].join('" | "')}", "${fields.join('" | "')}"];`).join('\n  ')}
+};
+type AutofillField<Control> = {
+  [Group in keyof AutofillGroups]: Control extends AutofillGroups[Group][0] ? AutofillGroups[Group][1] : never
+}[keyof AutofillGroups];
+type CredentialSuffix<Control> = Control extends "select" ? [] : ["${autofill.credentialSuffix}"?];
+type AutofillBody<Control> =
+  | [AutofillField<Control>, ...CredentialSuffix<Control>]
+  | [ContactContext, ContactField & AutofillField<Control>, ...CredentialSuffix<Control>];
+type AutofillAddress<Control> = AutofillBody<Control> | [AddressContext, ...AutofillBody<Control>];
+type AutofillTokens<Control> =
+  | AutofillAddress<Control>
+  | [\`${autofill.sectionPrefix}\${string}\`, ...AutofillAddress<Control>]
+  | (Control extends "hidden" ? never : ["on" | "off"]);
+type AutocompleteControl = "${[...autofill.inputTypes, 'select', 'textarea'].join('" | "')}";
+type AutocompleteAllowed<Control, Value> = Value extends null | undefined ? true :
+  Control extends AutocompleteControl
+    ? Value extends boolean ? (Control extends "hidden" ? false : true)
+      : Value extends string ? string extends Value ? true
+        : AutofillWords<Lowercase<Value>> extends AutofillTokens<Control> ? true : false
+      : false
+    : false;
+type InputControl<Type> = Type extends undefined ? "text" : Type;
+// Broad strings from forwarded options need runtime validation. Keep checking
+// literals and reject autocomplete when none of the input types support it.
+type CheckAutocompleteValue<Control, Value> =
+  string extends Value
+    ? [Extract<Control, AutocompleteControl>] extends [never] ? never : unknown
+    : false extends AutocompleteAllowed<Control, Value> ? never : unknown;
+type CheckAutocomplete<Options, Control> =
+  Options extends { autocomplete?: infer Value }
+    ? CheckAutocompleteValue<Control, Value>
+    : unknown;
+type InputOptions<Type extends InputAttributes['type'], Value extends InputAttributes['autocomplete']> =
+  InputAttributes & { type?: Type; autocomplete?: Value }
+  & CheckAutocompleteValue<InputControl<Type>, Value>;
+
 ${strictContainers.map(el => {
   const extras = ['LiteralTag', 'CommentTag', 'null', 'undefined', 'boolean'];
   const union = [...el.strictChildren.map(tag => childTypeRef(tag)), ...extras].join(' | ');
@@ -283,7 +335,8 @@ type KebabCase<S extends string> = S extends \`\${infer H}\${infer T}\` ? H exte
  * Attribute rules:
  * - camelCase keys convert to kebab-case: \`{ dataBsToggle: 'x' }\` → \`data-bs-toggle="x"\`
  * - nested objects flatten to kebab-case: \`{ data: { id: '1' } }\` → \`data-id="1"\`
- * - boolean attributes: \`{ checked: true }\` → \`checked\`. \`{ checked: false }\` → omitted
+ * - boolean attributes: \`true\` or \`''\` renders the bare name. The canonical name (e.g. \`'checked'\`) renders as a value.
+ *   Use \`false\`, \`null\` or \`undefined\` to omit the attribute.
  * - Boolean ARIA states and supported HTML enumerated attributes use explicit tokens.
  * - \`class\` accepts a string or string array: \`{ class: ['a', 'b'] }\` → \`class="a b"\`
  *
@@ -369,10 +422,16 @@ export default class Kensington {
   ${elements.flatMap(el => {
     if (el.returnTagType === 'Void') {
       const retType = el.branded ? `${el.pascalTag}Tag` : 'VoidTag';
+      if (el.tag === 'input') {
+        return [`input<const Type extends InputAttributes['type'] = 'text', const Value extends InputAttributes['autocomplete'] = undefined>(attributes?: InputOptions<Type, Value>): ${retType};`];
+      }
       return [`${el.methodName}(attributes?: ${el.attributesTypeName}): ${retType};`];
     }
     const retType = el.branded ? `${el.pascalTag}Tag` : 'ContentTag';
     const contentType = el.strictChildren ? `${el.pascalTag}Content` : 'Content';
+    if (el.tag === 'select' || el.tag === 'textarea') {
+      return [`${el.methodName}<const T extends ${el.attributesTypeName} | ${contentType}>(attributesOrContent?: T & CheckAutocomplete<T, "${el.tag}">, ...rest: T extends ${contentType} ? [] : [content?: ${contentType}]): ${retType};`];
+    }
     return [`${el.methodName}<T extends ${el.attributesTypeName} | ${contentType}>(attributesOrContent?: T, ...rest: T extends ${contentType} ? [] : [content?: ${contentType}]): ${retType};`];
   }).join('\n  ')}
 }

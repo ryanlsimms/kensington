@@ -82,6 +82,56 @@ export function registerTests(bundle) {
     expect(markup).toBe('<button aria-checked="true" aria-pressed="false" draggable="true" translate="no"></button>');
   });
 
+  test('applies boolean shortcuts to DOM attributes', async ({ page }) => {
+    const values = await page.evaluate(async src => {
+      const { t } = await import(src);
+      return [true, false].map(flag => {
+        const field = t.input({ autocomplete: flag, autocapitalize: flag }).toElement();
+        const hidden = t.input({ type: 'hidden', autocomplete: flag }).toElement();
+        // Firefox canonicalizes on/off to sentences/none.
+        const native = document.createElement('input');
+        native.setAttribute('autocapitalize', flag ? 'on' : 'off');
+        return [
+          field.getAttribute('autocomplete'),
+          field.getAttribute('autocapitalize') === native.getAttribute('autocapitalize'),
+          hidden.getAttribute('autocomplete'), t.a({ download: flag }).toElement().getAttribute('download'),
+          t.iframe({ sandbox: flag }).toElement().getAttribute('sandbox'),
+        ];
+      });
+    }, bundle);
+    expect(values).toEqual([['on', true, null, '', ''], ['off', true, null, null, null]]);
+  });
+
+  test('renders custom boolean attributes before HTML shorthand', async ({ page }) => {
+    const result = await page.evaluate(async src => {
+      const { t } = await import(src);
+      const custom = t.createCustomTag('custom-player', { preload: Boolean });
+      const disabled = custom({ preload: false, translate: false });
+      const enabled = custom({ preload: true });
+      return [
+        disabled.toString(),
+        disabled.toElement().hasAttribute('preload'),
+        enabled.toElement().getAttribute('preload'),
+        t.video({ preload: false }).toElement().getAttribute('preload'),
+      ];
+    }, bundle);
+    expect(result).toEqual(['<custom-player translate="no"></custom-player>', false, '', 'none']);
+  });
+
+  test('preserves named boolean attributes and omits hidden input toggles', async ({ page }) => {
+    const values = await page.evaluate(async src => {
+      const { t } = await import(src);
+      const field = t.input({ checked: 'checked', disabled: 'disabled' }).toElement();
+      const details = ['on', 'OFF', '', 'foo', 'home postal-code', 'email', 'section-x work email webauthn'];
+      const autofill = details.map(autocomplete =>
+        t.input({ autocomplete, type: 'hidden' }).toElement().getAttribute('autocomplete'));
+      return [field.getAttribute('checked'), field.getAttribute('disabled'), ...autofill];
+    }, bundle);
+    expect(values).toEqual([
+      'checked', 'disabled', null, null, null, null, null, 'email', 'section-x work email webauthn',
+    ]);
+  });
+
   test('class as array joins values with a space', async ({ page }) => {
     await page.evaluate(async src => {
       const { t } = await import(src);

@@ -85,7 +85,7 @@ t.input({ formenctype: 'text' });
 
 ## Dev vs production
 
-In development, set `validationLevel` to `'warn'` or `'error'` to catch invalid attributes at runtime. In production, import from `kensington/dist/slim` for a bundle about 9× smaller (~136 KB to ~15 KB minified). See [Dev vs production](https://ryanlsimms.github.io/kensington#dev-vs-prod) for the Vite, Rollup, esbuild, and Webpack setups that switch builds automatically.
+In development, set `validationLevel` to `'warn'` or `'error'` to report invalid attributes. The smaller `kensington/dist/slim` build requires `'off'` and retains boolean shorthand and autocomplete rendering rules. See [Dev vs production](https://ryanlsimms.github.io/kensington#dev-vs-prod) for build-tool setup.
 
 ## Ecosystem
 

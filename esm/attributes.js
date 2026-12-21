@@ -66,36 +66,36 @@ export function isNameOnlyAttribute(name) {
 export const globalAttributes = {
   'accesskey': String,
   'autocapitalize': ['on', 'off', 'none', 'sentences', 'words', 'characters'],
-  'autocorrect': ['on', 'off'],
-  'autofocus': Boolean,
+  'autocorrect': ['on', 'off', ''],
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
-  'contenteditable': ['true', 'false', 'plaintext-only'],
+  'contenteditable': ['true', 'false', 'plaintext-only', ''],
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'draggable': ['true', 'false'],
   'enterkeyhint': ['enter', 'done', 'go', 'next', 'previous', 'search', 'send'],
   'headingoffset': Number,
-  'headingreset': Boolean,
-  'hidden': ['until-found', 'hidden'],
+  'headingreset': [Boolean, '', 'headingreset'],
+  'hidden': ['until-found', 'hidden', '', Boolean],
   'id': String,
-  'inert': Boolean,
+  'inert': [Boolean, '', 'inert'],
   'inputmode': ['none', 'text', 'tel', 'email', 'url', 'numeric', 'decimal', 'search'],
   'is': String,
   'itemid': String,
   'itemprop': String,
   'itemref': String,
-  'itemscope': Boolean,
+  'itemscope': [Boolean, '', 'itemscope'],
   'itemtype': String,
   'lang': String,
   'nonce': String,
-  'popover': ['auto', 'manual', 'hint'],
+  'popover': ['auto', 'manual', 'hint', '', Boolean],
   'role': String,
   'slot': String,
-  'spellcheck': ['true', 'false'],
+  'spellcheck': ['true', 'false', ''],
   'style': String,
   'tabindex': Number,
   'title': String,
-  'translate': ['yes', 'no'],
-  'writingsuggestions': ['true', 'false'],
+  'translate': ['yes', 'no', ''],
+  'writingsuggestions': ['true', 'false', ''],
 };
 
 export const globalEvents = {
@@ -172,7 +172,7 @@ export const globalEvents = {
   'onwheel': [String, Function],
 };
 export const svgGlobalAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'id': String,
   'lang': String,
@@ -269,7 +269,7 @@ export const aAttributes = {
     svgXLinkAttributes,
   ),
   'displaystyle': String,
-  'download': String,
+  'download': [String, Boolean],
   'href': String,
   'hreflang': String,
   'mathbackground': String,
@@ -385,7 +385,7 @@ export const animateTransformAttributes = {
   'values': String,
 };
 export const annotationAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -400,7 +400,7 @@ export const annotationAttributes = {
   'tabindex': Number,
 };
 export const annotationXmlAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -418,7 +418,7 @@ export const annotationXmlAttributes = {
 export const areaAttributes = {
   'alt': String,
   'coords': String,
-  'download': String,
+  'download': [String, Boolean],
   'href': String,
   'ping': String,
   'referrerpolicy': String,
@@ -429,13 +429,13 @@ export const areaAttributes = {
 export const articleAttributes = {};
 export const asideAttributes = {};
 export const audioAttributes = {
-  'autoplay': Boolean,
-  'controls': Boolean,
-  'crossorigin': ['anonymous', 'use-credentials'],
+  'autoplay': [Boolean, '', 'autoplay'],
+  'controls': [Boolean, '', 'controls'],
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
   'loading': ['lazy', 'eager'],
-  'loop': Boolean,
-  'muted': Boolean,
-  'preload': ['none', 'metadata', 'auto'],
+  'loop': [Boolean, '', 'loop'],
+  'muted': [Boolean, '', 'muted'],
+  'preload': ['none', 'metadata', 'auto', ''],
   'src': String,
 };
 export const bAttributes = {};
@@ -472,12 +472,12 @@ export const brAttributes = {};
 export const buttonAttributes = {
   'command': String,
   'commandfor': String,
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'form': String,
   'formaction': String,
   'formenctype': ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'],
   'formmethod': ['get', 'GET', 'post', 'POST', 'dialog', 'DIALOG'],
-  'formnovalidate': Boolean,
+  'formnovalidate': [Boolean, '', 'formnovalidate'],
   'formtarget': String,
   'name': String,
   'popovertarget': String,
@@ -549,11 +549,11 @@ export const descAttributes = {
 };
 export const detailsAttributes = {
   'name': String,
-  'open': Boolean,
+  'open': [Boolean, '', 'open'],
 };
 export const dfnAttributes = {};
 export const dialogAttributes = {
-  'open': Boolean,
+  'open': [Boolean, '', 'open'],
 };
 export const divAttributes = {};
 export const dlAttributes = {};
@@ -781,7 +781,7 @@ export const feTurbulenceAttributes = {
   ),
 };
 export const fieldsetAttributes = {
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'form': String,
   'name': String,
 };
@@ -813,11 +813,11 @@ export const foreignObjectAttributes = {
 export const formAttributes = {
   'accept-charset': String,
   'action': String,
-  'autocomplete': ['on', 'off'],
+  'autocomplete': ['on', 'oN', 'On', 'ON', 'off', 'ofF', 'oFf', 'oFF', 'Off', 'OfF', 'OFf', 'OFF'],
   'enctype': ['application/x-www-form-urlencoded', 'APPLICATION/X-WWW-FORM-URLENCODED', 'multipart/form-data', 'MULTIPART/FORM-DATA', 'text/plain', 'TEXT/PLAIN'],
   'method': ['get', 'GET', 'post', 'POST', 'dialog', 'DIALOG'],
   'name': String,
-  'novalidate': Boolean,
+  'novalidate': [Boolean, '', 'novalidate'],
   'rel': String,
   'target': String,
 };
@@ -844,12 +844,12 @@ export const htmlAttributes = {};
 export const iAttributes = {};
 export const iframeAttributes = {
   'allow': String,
-  'allowfullscreen': Boolean,
+  'allowfullscreen': [Boolean, '', 'allowfullscreen'],
   'height': Number,
   'loading': ['lazy', 'eager'],
   'name': String,
   'referrerpolicy': String,
-  'sandbox': String,
+  'sandbox': [String, Boolean],
   'src': String,
   'srcdoc': String,
   'width': Number,
@@ -863,7 +863,7 @@ export const imageAttributes = {
     svgConditionalAttributes,
     svgXLinkAttributes,
   ),
-  'crossorigin': ['anonymous', 'use-credentials'],
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
   'height': [Number,String],
   'href': String,
   'preserveAspectRatio': String,
@@ -873,12 +873,12 @@ export const imageAttributes = {
 };
 export const imgAttributes = {
   'alt': String,
-  'controls': Boolean,
-  'crossorigin': ['anonymous', 'use-credentials'],
+  'controls': [Boolean, '', 'controls'],
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
   'decoding': ['sync', 'async', 'auto'],
   'fetchpriority': ['auto', 'high', 'low'],
   'height': Number,
-  'ismap': Boolean,
+  'ismap': [Boolean, '', 'ismap'],
   'loading': ['lazy', 'eager'],
   'referrerpolicy': String,
   'sizes': String,
@@ -889,18 +889,18 @@ export const imgAttributes = {
 };
 export const inputAttributes = {
   'accept': String,
-  'alpha': Boolean,
+  'alpha': [Boolean, '', 'alpha'],
   'alt': String,
   'autocomplete': String,
-  'checked': Boolean,
+  'checked': [Boolean, '', 'checked'],
   'colorspace': ['limited-srgb', 'display-p3'],
   'dirname': String,
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'form': String,
   'formaction': String,
   'formenctype': ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'],
   'formmethod': ['get', 'GET', 'post', 'POST', 'dialog', 'DIALOG'],
-  'formnovalidate': Boolean,
+  'formnovalidate': [Boolean, '', 'formnovalidate'],
   'formtarget': String,
   'height': Number,
   'list': String,
@@ -908,14 +908,14 @@ export const inputAttributes = {
   'maxlength': Number,
   'min': String,
   'minlength': Number,
-  'multiple': Boolean,
+  'multiple': [Boolean, '', 'multiple'],
   'name': String,
   'pattern': String,
   'placeholder': String,
   'popovertarget': String,
   'popovertargetaction': ['toggle', 'show', 'hide'],
-  'readonly': Boolean,
-  'required': Boolean,
+  'readonly': [Boolean, '', 'readonly'],
+  'required': [Boolean, '', 'required'],
   'size': Number,
   'src': String,
   'step': [Number,String],
@@ -970,8 +970,8 @@ export const linkAttributes = {
   'as': String,
   'blocking': String,
   'color': String,
-  'crossorigin': ['anonymous', 'use-credentials'],
-  'disabled': Boolean,
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
+  'disabled': [Boolean, '', 'disabled'],
   'fetchpriority': ['auto', 'high', 'low'],
   'href': String,
   'hreflang': String,
@@ -986,7 +986,7 @@ export const linkAttributes = {
 };
 export const mactionAttributes = {
   'actiontype': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1033,7 +1033,7 @@ export const maskAttributes = {
   'requiredFeatures': String,
 };
 export const mathAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'display': String,
@@ -1050,7 +1050,7 @@ export const mathAttributes = {
   'xmlns': String,
 };
 export const mencloseAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1067,7 +1067,7 @@ export const mencloseAttributes = {
 };
 export const menuAttributes = {};
 export const merrorAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1105,7 +1105,7 @@ export const meterAttributes = {
   'value': [Number,String],
 };
 export const mfencedAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'close': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
@@ -1116,14 +1116,14 @@ export const mfencedAttributes = {
   'mathcolor': String,
   'mathsize': String,
   'nonce': String,
-  'open': Boolean,
+  'open': [Boolean, '', 'open'],
   'scriptlevel': String,
   'separators': String,
   'style': String,
   'tabindex': Number,
 };
 export const mfracAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'denomalign': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
@@ -1141,7 +1141,7 @@ export const mfracAttributes = {
   'tabindex': Number,
 };
 export const miAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1156,7 +1156,7 @@ export const miAttributes = {
   'tabindex': Number,
 };
 export const mmultiscriptsAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1173,7 +1173,7 @@ export const mmultiscriptsAttributes = {
   'tabindex': Number,
 };
 export const mnAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1189,7 +1189,7 @@ export const mnAttributes = {
 };
 export const moAttributes = {
   'accent': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1214,7 +1214,7 @@ export const moAttributes = {
 };
 export const moverAttributes = {
   'accent': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1229,7 +1229,7 @@ export const moverAttributes = {
   'tabindex': Number,
 };
 export const mpaddedAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'depth': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
@@ -1258,7 +1258,7 @@ export const mpathAttributes = {
   'href': String,
 };
 export const mphantomAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1273,7 +1273,7 @@ export const mphantomAttributes = {
   'tabindex': Number,
 };
 export const mprescriptsAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1288,7 +1288,7 @@ export const mprescriptsAttributes = {
   'tabindex': Number,
 };
 export const mrootAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1303,7 +1303,7 @@ export const mrootAttributes = {
   'tabindex': Number,
 };
 export const mrowAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1318,7 +1318,7 @@ export const mrowAttributes = {
   'tabindex': Number,
 };
 export const msAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1335,7 +1335,7 @@ export const msAttributes = {
   'tabindex': Number,
 };
 export const mspaceAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1352,7 +1352,7 @@ export const mspaceAttributes = {
   'width': [Number,String],
 };
 export const msqrtAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1367,7 +1367,7 @@ export const msqrtAttributes = {
   'tabindex': Number,
 };
 export const mstyleAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'background': String,
   'class': String,
   'color': String,
@@ -1390,7 +1390,7 @@ export const mstyleAttributes = {
   'tabindex': Number,
 };
 export const msubAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1406,7 +1406,7 @@ export const msubAttributes = {
   'tabindex': Number,
 };
 export const msubsupAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1423,7 +1423,7 @@ export const msubsupAttributes = {
   'tabindex': Number,
 };
 export const msupAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1440,7 +1440,7 @@ export const msupAttributes = {
 };
 export const mtableAttributes = {
   'align': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'columnalign': String,
   'columnlines': String,
@@ -1464,7 +1464,7 @@ export const mtableAttributes = {
   'width': [Number,String],
 };
 export const mtdAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'columnalign': String,
   'columnspan': String,
@@ -1483,7 +1483,7 @@ export const mtdAttributes = {
   'tabindex': Number,
 };
 export const mtextAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1498,7 +1498,7 @@ export const mtextAttributes = {
   'tabindex': Number,
 };
 export const mtrAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'columnalign': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
@@ -1516,7 +1516,7 @@ export const mtrAttributes = {
 };
 export const munderAttributes = {
   'accentunder': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1533,7 +1533,7 @@ export const munderAttributes = {
 export const munderoverAttributes = {
   'accent': String,
   'accentunder': String,
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1558,18 +1558,18 @@ export const objectAttributes = {
   'width': Number,
 };
 export const olAttributes = {
-  'reversed': Boolean,
+  'reversed': [Boolean, '', 'reversed'],
   'start': Number,
   'type': ['1', 'a', 'A', 'i', 'I'],
 };
 export const optgroupAttributes = {
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'label': String,
 };
 export const optionAttributes = {
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'label': String,
-  'selected': Boolean,
+  'selected': [Boolean, '', 'selected'],
   'value': [Number,String],
 };
 export const outputAttributes = {
@@ -1687,14 +1687,14 @@ export const scriptAttributes = {
     svgPresentationAttributes,
     svgXLinkAttributes,
   ),
-  'async': Boolean,
+  'async': [Boolean, '', 'async'],
   'blocking': String,
-  'crossorigin': ['anonymous', 'use-credentials'],
-  'defer': Boolean,
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
+  'defer': [Boolean, '', 'defer'],
   'fetchpriority': ['auto', 'high', 'low'],
   'href': String,
   'integrity': String,
-  'nomodule': Boolean,
+  'nomodule': [Boolean, '', 'nomodule'],
   'referrerpolicy': String,
   'src': String,
   'type': String,
@@ -1704,16 +1704,16 @@ export const searchAttributes = {};
 export const sectionAttributes = {};
 export const selectAttributes = {
   'autocomplete': String,
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'form': String,
-  'multiple': Boolean,
+  'multiple': [Boolean, '', 'multiple'],
   'name': String,
-  'required': Boolean,
+  'required': [Boolean, '', 'required'],
   'size': Number,
 };
 export const selectedcontentAttributes = {};
 export const semanticsAttributes = {
-  'autofocus': Boolean,
+  'autofocus': [Boolean, '', 'autofocus'],
   'class': String,
   'dir': ['ltr', 'LTR', 'rtl', 'RTL', 'auto', 'AUTO'],
   'displaystyle': String,
@@ -1840,11 +1840,11 @@ export const tdAttributes = {
   'rowspan': Number,
 };
 export const templateAttributes = {
-  'shadowrootclonable': Boolean,
-  'shadowrootcustomelementregistry': Boolean,
-  'shadowrootdelegatesfocus': Boolean,
+  'shadowrootclonable': [Boolean, '', 'shadowrootclonable'],
+  'shadowrootcustomelementregistry': [Boolean, '', 'shadowrootcustomelementregistry'],
+  'shadowrootdelegatesfocus': [Boolean, '', 'shadowrootdelegatesfocus'],
   'shadowrootmode': ['open', 'closed'],
-  'shadowrootserializable': Boolean,
+  'shadowrootserializable': [Boolean, '', 'shadowrootserializable'],
   'shadowrootslotassignment': ['named', 'manual'],
 };
 export const textAttributes = {
@@ -1867,14 +1867,14 @@ export const textareaAttributes = {
   'autocomplete': String,
   'cols': Number,
   'dirname': String,
-  'disabled': Boolean,
+  'disabled': [Boolean, '', 'disabled'],
   'form': String,
   'maxlength': Number,
   'minlength': Number,
   'name': String,
   'placeholder': String,
-  'readonly': Boolean,
-  'required': Boolean,
+  'readonly': [Boolean, '', 'readonly'],
+  'required': [Boolean, '', 'required'],
   'rows': Number,
   'wrap': ['soft', 'hard'],
 };
@@ -1918,7 +1918,7 @@ export const titleAttributes = {
 };
 export const trAttributes = {};
 export const trackAttributes = {
-  'default': Boolean,
+  'default': [Boolean, '', 'default'],
   'kind': ['subtitles', 'captions', 'descriptions', 'chapters', 'metadata'],
   'label': String,
   'src': String,
@@ -1959,16 +1959,16 @@ export const useAttributes = {
 };
 export const varAttributes = {};
 export const videoAttributes = {
-  'autoplay': Boolean,
-  'controls': Boolean,
-  'crossorigin': ['anonymous', 'use-credentials'],
+  'autoplay': [Boolean, '', 'autoplay'],
+  'controls': [Boolean, '', 'controls'],
+  'crossorigin': ['anonymous', 'use-credentials', '', Boolean],
   'height': Number,
   'loading': ['lazy', 'eager'],
-  'loop': Boolean,
-  'muted': Boolean,
-  'playsinline': Boolean,
+  'loop': [Boolean, '', 'loop'],
+  'muted': [Boolean, '', 'muted'],
+  'playsinline': [Boolean, '', 'playsinline'],
   'poster': String,
-  'preload': ['none', 'metadata', 'auto'],
+  'preload': ['none', 'metadata', 'auto', ''],
   'src': String,
   'width': Number,
 };

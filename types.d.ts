@@ -108,37 +108,37 @@ type ContextualPropFor<Tag extends string> =
 
 export type GlobalAttributes = {
   accesskey?: string;
-  autocapitalize?: "on" | "off" | "none" | "sentences" | "words" | "characters";
-  autocorrect?: "on" | "off";
-  autofocus?: boolean;
+  autocapitalize?: "on" | "off" | "none" | "sentences" | "words" | "characters" | boolean | null | undefined;
+  autocorrect?: "on" | "off" | "" | boolean | null | undefined;
+  autofocus?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   class?: string | string[];
-  contenteditable?: "true" | "false" | "plaintext-only" | boolean | null | undefined;
+  contenteditable?: "true" | "false" | "plaintext-only" | "" | boolean | null | undefined;
   dir?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   draggable?: "true" | "false" | boolean | null | undefined;
   enterkeyhint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
   headingoffset?: number | `${number}`;
-  headingreset?: boolean;
-  hidden?: "until-found" | "hidden";
+  headingreset?: boolean | null | undefined | "" | "headingreset" | "HEADINGRESET";
+  hidden?: "until-found" | "hidden" | "" | boolean | null | undefined;
   id?: string;
-  inert?: boolean;
+  inert?: boolean | null | undefined | "" | "inert" | "INERT";
   inputmode?: "none" | "text" | "tel" | "email" | "url" | "numeric" | "decimal" | "search";
   is?: string;
   itemid?: string;
   itemprop?: string;
   itemref?: string;
-  itemscope?: boolean;
+  itemscope?: boolean | null | undefined | "" | "itemscope" | "ITEMSCOPE";
   itemtype?: string;
   lang?: string;
   nonce?: string;
-  popover?: "auto" | "manual" | "hint";
+  popover?: "auto" | "manual" | "hint" | "" | boolean | null | undefined;
   role?: string;
   slot?: string;
-  spellcheck?: "true" | "false" | boolean | null | undefined;
+  spellcheck?: "true" | "false" | "" | boolean | null | undefined;
   style?: string | (csstype.Properties<string | number> & csstype.PropertiesHyphen<string | number>);
   tabindex?: number | `${number}`;
   title?: string;
-  translate?: "yes" | "no" | boolean | null | undefined;
-  writingsuggestions?: "true" | "false" | boolean | null | undefined;
+  translate?: "yes" | "no" | "" | boolean | null | undefined;
+  writingsuggestions?: "true" | "false" | "" | boolean | null | undefined;
 }
 
 export type GlobalEvents = {
@@ -216,7 +216,7 @@ export type GlobalEvents = {
   on?: Record<string, (event: Event) => void>;
 }
 type SvgGlobalAttributes = {
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'id'?: string;
   'lang'?: string;
@@ -357,7 +357,7 @@ type SvgPresentationAttributes = {
 type AAttributes = {
   prop?: ContextualPropFor<'a'> | null;
   'displaystyle'?: string;
-  'download'?: string;
+  'download'?: string | boolean | null | undefined;
   'href'?: string;
   'hreflang'?: string;
   'mathbackground'?: string;
@@ -462,7 +462,7 @@ type AnimateTransformAttributes = {
 
 type AnnotationAttributes = {
   prop?: PropFor<'annotation'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -479,7 +479,7 @@ type AnnotationAttributes = {
 
 type AnnotationXmlAttributes = {
   prop?: PropFor<'annotation-xml'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -499,7 +499,7 @@ type AreaAttributes = {
   prop?: PropFor<'area'> | null;
   'alt'?: string;
   'coords'?: string;
-  'download'?: string;
+  'download'?: string | boolean | null | undefined;
   'href'?: string;
   'ping'?: string;
   'referrerpolicy'?: string;
@@ -514,13 +514,13 @@ type AsideAttributes = { prop?: PropFor<'aside'> | null; } & NameSpaceAttributes
 
 type AudioAttributes = {
   prop?: PropFor<'audio'> | null;
-  'autoplay'?: boolean;
-  'controls'?: boolean;
-  'crossorigin'?: "anonymous" | "use-credentials";
+  'autoplay'?: boolean | null | undefined | "" | "autoplay" | "AUTOPLAY";
+  'controls'?: boolean | null | undefined | "" | "controls" | "CONTROLS";
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
   'loading'?: "lazy" | "eager";
-  'loop'?: boolean;
-  'muted'?: boolean;
-  'preload'?: "none" | "metadata" | "auto";
+  'loop'?: boolean | null | undefined | "" | "loop" | "LOOP";
+  'muted'?: boolean | null | undefined | "" | "muted" | "MUTED";
+  'preload'?: "none" | "metadata" | "auto" | "" | boolean | null | undefined;
   'src'?: string;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
@@ -569,12 +569,12 @@ type ButtonAttributes = {
   prop?: PropFor<'button'> | null;
   'command'?: string;
   'commandfor'?: string;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'form'?: string;
   'formaction'?: string;
   'formenctype'?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
   'formmethod'?: "get" | "GET" | "post" | "POST" | "dialog" | "DIALOG";
-  'formnovalidate'?: boolean;
+  'formnovalidate'?: boolean | null | undefined | "" | "formnovalidate" | "FORMNOVALIDATE";
   'formtarget'?: string;
   'name'?: string;
   'popovertarget'?: string;
@@ -641,14 +641,14 @@ type DescAttributes = { prop?: PropFor<'desc'> | null; } & SvgPresentationAttrib
 type DetailsAttributes = {
   prop?: PropFor<'details'> | null;
   'name'?: string;
-  'open'?: boolean;
+  'open'?: boolean | null | undefined | "" | "open" | "OPEN";
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
 type DfnAttributes = { prop?: PropFor<'dfn'> | null; } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
 type DialogAttributes = {
   prop?: PropFor<'dialog'> | null;
-  'open'?: boolean;
+  'open'?: boolean | null | undefined | "" | "open" | "OPEN";
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
 type DivAttributes = { prop?: PropFor<'div'> | null; } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
@@ -731,7 +731,7 @@ type FeTurbulenceAttributes = { prop?: PropFor<'feTurbulence'> | null; } & SvgPr
 
 type FieldsetAttributes = {
   prop?: PropFor<'fieldset'> | null;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'form'?: string;
   'name'?: string;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
@@ -760,11 +760,11 @@ type FormAttributes = {
   'accept-charset'?: string;
   'acceptCharset'?: string;
   'action'?: string;
-  'autocomplete'?: "on" | "off";
+  'autocomplete'?: "on" | "oN" | "On" | "ON" | "off" | "ofF" | "oFf" | "oFF" | "Off" | "OfF" | "OFf" | "OFF" | boolean | null | undefined;
   'enctype'?: "application/x-www-form-urlencoded" | "APPLICATION/X-WWW-FORM-URLENCODED" | "multipart/form-data" | "MULTIPART/FORM-DATA" | "text/plain" | "TEXT/PLAIN";
   'method'?: "get" | "GET" | "post" | "POST" | "dialog" | "DIALOG";
   'name'?: string;
-  'novalidate'?: boolean;
+  'novalidate'?: boolean | null | undefined | "" | "novalidate" | "NOVALIDATE";
   'rel'?: string;
   'target'?: string;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
@@ -798,12 +798,12 @@ type IAttributes = { prop?: PropFor<'i'> | null; } & NameSpaceAttributes & Globa
 type IframeAttributes = {
   prop?: PropFor<'iframe'> | null;
   'allow'?: string;
-  'allowfullscreen'?: boolean;
+  'allowfullscreen'?: boolean | null | undefined | "" | "allowfullscreen" | "ALLOWFULLSCREEN";
   'height'?: number | `${number}`;
   'loading'?: "lazy" | "eager";
   'name'?: string;
   'referrerpolicy'?: string;
-  'sandbox'?: string;
+  'sandbox'?: string | boolean | null | undefined;
   'src'?: string;
   'srcdoc'?: string;
   'width'?: number | `${number}`;
@@ -811,7 +811,7 @@ type IframeAttributes = {
 
 type ImageAttributes = {
   prop?: PropFor<'image'> | null;
-  'crossorigin'?: "anonymous" | "use-credentials";
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
   'height'?: number | string;
   'href'?: string;
   'preserveAspectRatio'?: string;
@@ -823,12 +823,12 @@ type ImageAttributes = {
 type ImgAttributes = {
   prop?: PropFor<'img'> | null;
   'alt'?: string;
-  'controls'?: boolean;
-  'crossorigin'?: "anonymous" | "use-credentials";
+  'controls'?: boolean | null | undefined | "" | "controls" | "CONTROLS";
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
   'decoding'?: "sync" | "async" | "auto";
   'fetchpriority'?: "auto" | "high" | "low";
   'height'?: number | `${number}`;
-  'ismap'?: boolean;
+  'ismap'?: boolean | null | undefined | "" | "ismap" | "ISMAP";
   'loading'?: "lazy" | "eager";
   'referrerpolicy'?: string;
   'sizes'?: string;
@@ -841,18 +841,18 @@ type ImgAttributes = {
 type InputAttributes = {
   prop?: PropFor<'input'> | null;
   'accept'?: string;
-  'alpha'?: boolean;
+  'alpha'?: boolean | null | undefined | "" | "alpha" | "ALPHA";
   'alt'?: string;
-  'autocomplete'?: string;
-  'checked'?: boolean;
+  'autocomplete'?: string | boolean | null | undefined;
+  'checked'?: boolean | null | undefined | "" | "checked" | "CHECKED";
   'colorspace'?: "limited-srgb" | "display-p3";
   'dirname'?: string;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'form'?: string;
   'formaction'?: string;
   'formenctype'?: "application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain";
   'formmethod'?: "get" | "GET" | "post" | "POST" | "dialog" | "DIALOG";
-  'formnovalidate'?: boolean;
+  'formnovalidate'?: boolean | null | undefined | "" | "formnovalidate" | "FORMNOVALIDATE";
   'formtarget'?: string;
   'height'?: number | `${number}`;
   'list'?: string;
@@ -860,14 +860,14 @@ type InputAttributes = {
   'maxlength'?: number | `${number}`;
   'min'?: string;
   'minlength'?: number | `${number}`;
-  'multiple'?: boolean;
+  'multiple'?: boolean | null | undefined | "" | "multiple" | "MULTIPLE";
   'name'?: string;
   'pattern'?: string;
   'placeholder'?: string;
   'popovertarget'?: string;
   'popovertargetaction'?: "toggle" | "show" | "hide";
-  'readonly'?: boolean;
-  'required'?: boolean;
+  'readonly'?: boolean | null | undefined | "" | "readonly" | "READONLY";
+  'required'?: boolean | null | undefined | "" | "required" | "REQUIRED";
   'size'?: number | `${number}`;
   'src'?: string;
   'step'?: number | string;
@@ -922,8 +922,8 @@ type LinkAttributes = {
   'as'?: string;
   'blocking'?: string;
   'color'?: string;
-  'crossorigin'?: "anonymous" | "use-credentials";
-  'disabled'?: boolean;
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'fetchpriority'?: "auto" | "high" | "low";
   'href'?: string;
   'hreflang'?: string;
@@ -940,7 +940,7 @@ type LinkAttributes = {
 type MactionAttributes = {
   prop?: PropFor<'maction'> | null;
   'actiontype'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -984,7 +984,7 @@ type MaskAttributes = {
 
 type MathAttributes = {
   prop?: PropFor<'math'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'display'?: string;
@@ -1003,7 +1003,7 @@ type MathAttributes = {
 
 type MencloseAttributes = {
   prop?: PropFor<'menclose'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1023,7 +1023,7 @@ type MenuAttributes = { prop?: PropFor<'menu'> | null; } & NameSpaceAttributes &
 
 type MerrorAttributes = {
   prop?: PropFor<'merror'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1062,7 +1062,7 @@ type MeterAttributes = {
 
 type MfencedAttributes = {
   prop?: PropFor<'mfenced'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'close'?: string;
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
@@ -1073,7 +1073,7 @@ type MfencedAttributes = {
   'mathcolor'?: string;
   'mathsize'?: string;
   'nonce'?: string;
-  'open'?: boolean;
+  'open'?: boolean | null | undefined | "" | "open" | "OPEN";
   'scriptlevel'?: string;
   'separators'?: string;
   'style'?: string | (csstype.Properties<string | number> & csstype.PropertiesHyphen<string | number>);
@@ -1082,7 +1082,7 @@ type MfencedAttributes = {
 
 type MfracAttributes = {
   prop?: PropFor<'mfrac'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'denomalign'?: string;
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
@@ -1102,7 +1102,7 @@ type MfracAttributes = {
 
 type MiAttributes = {
   prop?: PropFor<'mi'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1119,7 +1119,7 @@ type MiAttributes = {
 
 type MmultiscriptsAttributes = {
   prop?: PropFor<'mmultiscripts'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1138,7 +1138,7 @@ type MmultiscriptsAttributes = {
 
 type MnAttributes = {
   prop?: PropFor<'mn'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1156,7 +1156,7 @@ type MnAttributes = {
 type MoAttributes = {
   prop?: PropFor<'mo'> | null;
   'accent'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1183,7 +1183,7 @@ type MoAttributes = {
 type MoverAttributes = {
   prop?: PropFor<'mover'> | null;
   'accent'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1200,7 +1200,7 @@ type MoverAttributes = {
 
 type MpaddedAttributes = {
   prop?: PropFor<'mpadded'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'depth'?: string;
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
@@ -1227,7 +1227,7 @@ type MpathAttributes = {
 
 type MphantomAttributes = {
   prop?: PropFor<'mphantom'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1244,7 +1244,7 @@ type MphantomAttributes = {
 
 type MprescriptsAttributes = {
   prop?: PropFor<'mprescripts'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1261,7 +1261,7 @@ type MprescriptsAttributes = {
 
 type MrootAttributes = {
   prop?: PropFor<'mroot'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1278,7 +1278,7 @@ type MrootAttributes = {
 
 type MrowAttributes = {
   prop?: PropFor<'mrow'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1295,7 +1295,7 @@ type MrowAttributes = {
 
 type MsAttributes = {
   prop?: PropFor<'ms'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1314,7 +1314,7 @@ type MsAttributes = {
 
 type MspaceAttributes = {
   prop?: PropFor<'mspace'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1333,7 +1333,7 @@ type MspaceAttributes = {
 
 type MsqrtAttributes = {
   prop?: PropFor<'msqrt'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1350,7 +1350,7 @@ type MsqrtAttributes = {
 
 type MstyleAttributes = {
   prop?: PropFor<'mstyle'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'background'?: string;
   'class'?: string | string[];
   'color'?: string;
@@ -1375,7 +1375,7 @@ type MstyleAttributes = {
 
 type MsubAttributes = {
   prop?: PropFor<'msub'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1393,7 +1393,7 @@ type MsubAttributes = {
 
 type MsubsupAttributes = {
   prop?: PropFor<'msubsup'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1412,7 +1412,7 @@ type MsubsupAttributes = {
 
 type MsupAttributes = {
   prop?: PropFor<'msup'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1431,7 +1431,7 @@ type MsupAttributes = {
 type MtableAttributes = {
   prop?: PropFor<'mtable'> | null;
   'align'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'columnalign'?: string;
   'columnlines'?: string;
@@ -1457,7 +1457,7 @@ type MtableAttributes = {
 
 type MtdAttributes = {
   prop?: PropFor<'mtd'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'columnalign'?: string;
   'columnspan'?: string;
@@ -1478,7 +1478,7 @@ type MtdAttributes = {
 
 type MtextAttributes = {
   prop?: PropFor<'mtext'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1495,7 +1495,7 @@ type MtextAttributes = {
 
 type MtrAttributes = {
   prop?: PropFor<'mtr'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'columnalign'?: string;
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
@@ -1515,7 +1515,7 @@ type MtrAttributes = {
 type MunderAttributes = {
   prop?: PropFor<'munder'> | null;
   'accentunder'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1534,7 +1534,7 @@ type MunderoverAttributes = {
   prop?: PropFor<'munderover'> | null;
   'accent'?: string;
   'accentunder'?: string;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1565,22 +1565,22 @@ type ObjectAttributes = {
 
 type OlAttributes = {
   prop?: PropFor<'ol'> | null;
-  'reversed'?: boolean;
+  'reversed'?: boolean | null | undefined | "" | "reversed" | "REVERSED";
   'start'?: number | `${number}`;
   'type'?: "1" | "a" | "A" | "i" | "I";
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
 type OptgroupAttributes = {
   prop?: PropFor<'optgroup'> | null;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'label'?: string;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
 type OptionAttributes = {
   prop?: PropFor<'option'> | null;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'label'?: string;
-  'selected'?: boolean;
+  'selected'?: boolean | null | undefined | "" | "selected" | "SELECTED";
   'value'?: number | string;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
@@ -1677,14 +1677,14 @@ type SampAttributes = { prop?: PropFor<'samp'> | null; } & NameSpaceAttributes &
 
 type ScriptAttributes = {
   prop?: ContextualPropFor<'script'> | null;
-  'async'?: boolean;
+  'async'?: boolean | null | undefined | "" | "async" | "ASYNC";
   'blocking'?: string;
-  'crossorigin'?: "anonymous" | "use-credentials";
-  'defer'?: boolean;
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
+  'defer'?: boolean | null | undefined | "" | "defer" | "DEFER";
   'fetchpriority'?: "auto" | "high" | "low";
   'href'?: string;
   'integrity'?: string;
-  'nomodule'?: boolean;
+  'nomodule'?: boolean | null | undefined | "" | "nomodule" | "NOMODULE";
   'referrerpolicy'?: string;
   'src'?: string;
   'type'?: string;
@@ -1697,12 +1697,12 @@ type SectionAttributes = { prop?: PropFor<'section'> | null; } & NameSpaceAttrib
 
 type SelectAttributes = {
   prop?: PropFor<'select'> | null;
-  'autocomplete'?: string;
-  'disabled'?: boolean;
+  'autocomplete'?: string | boolean | null | undefined;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'form'?: string;
-  'multiple'?: boolean;
+  'multiple'?: boolean | null | undefined | "" | "multiple" | "MULTIPLE";
   'name'?: string;
-  'required'?: boolean;
+  'required'?: boolean | null | undefined | "" | "required" | "REQUIRED";
   'size'?: number | `${number}`;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
@@ -1710,7 +1710,7 @@ type SelectedcontentAttributes = { prop?: PropFor<'selectedcontent'> | null; } &
 
 type SemanticsAttributes = {
   prop?: PropFor<'semantics'> | null;
-  'autofocus'?: boolean;
+  'autofocus'?: boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS";
   'class'?: string | string[];
   'dir'?: "ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO";
   'displaystyle'?: string;
@@ -1824,11 +1824,11 @@ type TdAttributes = {
 
 type TemplateAttributes = {
   prop?: PropFor<'template'> | null;
-  'shadowrootclonable'?: boolean;
-  'shadowrootcustomelementregistry'?: boolean;
-  'shadowrootdelegatesfocus'?: boolean;
+  'shadowrootclonable'?: boolean | null | undefined | "" | "shadowrootclonable" | "SHADOWROOTCLONABLE";
+  'shadowrootcustomelementregistry'?: boolean | null | undefined | "" | "shadowrootcustomelementregistry" | "SHADOWROOTCUSTOMELEMENTREGISTRY";
+  'shadowrootdelegatesfocus'?: boolean | null | undefined | "" | "shadowrootdelegatesfocus" | "SHADOWROOTDELEGATESFOCUS";
   'shadowrootmode'?: "open" | "closed";
-  'shadowrootserializable'?: boolean;
+  'shadowrootserializable'?: boolean | null | undefined | "" | "shadowrootserializable" | "SHADOWROOTSERIALIZABLE";
   'shadowrootslotassignment'?: "named" | "manual";
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
 
@@ -1845,17 +1845,17 @@ type TextAttributes = {
 
 type TextareaAttributes = {
   prop?: PropFor<'textarea'> | null;
-  'autocomplete'?: string;
+  'autocomplete'?: string | boolean | null | undefined;
   'cols'?: number | `${number}`;
   'dirname'?: string;
-  'disabled'?: boolean;
+  'disabled'?: boolean | null | undefined | "" | "disabled" | "DISABLED";
   'form'?: string;
   'maxlength'?: number | `${number}`;
   'minlength'?: number | `${number}`;
   'name'?: string;
   'placeholder'?: string;
-  'readonly'?: boolean;
-  'required'?: boolean;
+  'readonly'?: boolean | null | undefined | "" | "readonly" | "READONLY";
+  'required'?: boolean | null | undefined | "" | "required" | "REQUIRED";
   'rows'?: number | `${number}`;
   'wrap'?: "soft" | "hard";
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
@@ -1896,7 +1896,7 @@ type TrAttributes = { prop?: PropFor<'tr'> | null; } & NameSpaceAttributes & Glo
 
 type TrackAttributes = {
   prop?: PropFor<'track'> | null;
-  'default'?: boolean;
+  'default'?: boolean | null | undefined | "" | "default" | "DEFAULT";
   'kind'?: "subtitles" | "captions" | "descriptions" | "chapters" | "metadata";
   'label'?: string;
   'src'?: string;
@@ -1931,16 +1931,16 @@ type VarAttributes = { prop?: PropFor<'var'> | null; } & NameSpaceAttributes & G
 
 type VideoAttributes = {
   prop?: PropFor<'video'> | null;
-  'autoplay'?: boolean;
-  'controls'?: boolean;
-  'crossorigin'?: "anonymous" | "use-credentials";
+  'autoplay'?: boolean | null | undefined | "" | "autoplay" | "AUTOPLAY";
+  'controls'?: boolean | null | undefined | "" | "controls" | "CONTROLS";
+  'crossorigin'?: "anonymous" | "use-credentials" | "" | boolean | null | undefined;
   'height'?: number | `${number}`;
   'loading'?: "lazy" | "eager";
-  'loop'?: boolean;
-  'muted'?: boolean;
-  'playsinline'?: boolean;
+  'loop'?: boolean | null | undefined | "" | "loop" | "LOOP";
+  'muted'?: boolean | null | undefined | "" | "muted" | "MUTED";
+  'playsinline'?: boolean | null | undefined | "" | "playsinline" | "PLAYSINLINE";
   'poster'?: string;
-  'preload'?: "none" | "metadata" | "auto";
+  'preload'?: "none" | "metadata" | "auto" | "" | boolean | null | undefined;
   'src'?: string;
   'width'?: number | `${number}`;
 } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
@@ -1952,6 +1952,64 @@ type ViewAttributes = {
 } & SvgPresentationAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents & SvgGlobalEvents;
 
 type WbrAttributes = { prop?: PropFor<'wbr'> | null; } & NameSpaceAttributes & GlobalAttributes & GlobalEvents;
+
+// Parse each literal before checking the ordered WHATWG grammar.
+// This avoids expanding all combinations of optional prefixes and suffixes.
+type HtmlSpace = " " | "\t" | "\n" | "\f" | "\r";
+type AutofillWords<S extends string, Word extends string = "", Words extends string[] = []> =
+  S extends `${infer Char}${infer Rest}`
+    ? Char extends HtmlSpace
+      ? AutofillWords<Rest, "", Word extends "" ? Words : [...Words, Word]>
+      : AutofillWords<Rest, `${Word}${Char}`, Words>
+    : Word extends "" ? Words : [...Words, Word];
+type AddressContext = "shipping" | "billing";
+type ContactContext = "home" | "work" | "mobile" | "fax" | "pager";
+type ContactField = "tel" | "tel-country-code" | "tel-national" | "tel-area-code" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-extension" | "email" | "impp";
+type AutofillGroups = {
+  "Text": ["hidden" | "text" | "search" | "textarea" | "select", "name" | "honorific-prefix" | "given-name" | "additional-name" | "family-name" | "honorific-suffix" | "nickname" | "organization-title" | "organization" | "address-line1" | "address-line2" | "address-line3" | "address-level4" | "address-level3" | "address-level2" | "address-level1" | "country" | "country-name" | "postal-code" | "cc-name" | "cc-given-name" | "cc-additional-name" | "cc-family-name" | "cc-number" | "cc-csc" | "cc-type" | "transaction-currency" | "language" | "sex" | "tel-country-code" | "tel-national" | "tel-area-code" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-extension"];
+  "Username": ["hidden" | "text" | "search" | "email" | "textarea" | "select", "username" | "email"];
+  "Password": ["hidden" | "text" | "search" | "password" | "textarea" | "select", "new-password" | "current-password" | "one-time-code"];
+  "Multiline": ["hidden" | "textarea" | "select", "street-address"];
+  "Month": ["hidden" | "text" | "search" | "month" | "textarea" | "select", "cc-exp"];
+  "Numeric": ["hidden" | "text" | "search" | "number" | "textarea" | "select", "cc-exp-month" | "cc-exp-year" | "transaction-amount" | "bday-day" | "bday-month" | "bday-year"];
+  "Date": ["hidden" | "text" | "search" | "date" | "textarea" | "select", "bday"];
+  "URL": ["hidden" | "text" | "search" | "url" | "textarea" | "select", "url" | "photo" | "impp"];
+  "Tel": ["hidden" | "text" | "search" | "tel" | "textarea" | "select", "tel"];
+};
+type AutofillField<Control> = {
+  [Group in keyof AutofillGroups]: Control extends AutofillGroups[Group][0] ? AutofillGroups[Group][1] : never
+}[keyof AutofillGroups];
+type CredentialSuffix<Control> = Control extends "select" ? [] : ["webauthn"?];
+type AutofillBody<Control> =
+  | [AutofillField<Control>, ...CredentialSuffix<Control>]
+  | [ContactContext, ContactField & AutofillField<Control>, ...CredentialSuffix<Control>];
+type AutofillAddress<Control> = AutofillBody<Control> | [AddressContext, ...AutofillBody<Control>];
+type AutofillTokens<Control> =
+  | AutofillAddress<Control>
+  | [`section-${string}`, ...AutofillAddress<Control>]
+  | (Control extends "hidden" ? never : ["on" | "off"]);
+type AutocompleteControl = "hidden" | "text" | "search" | "tel" | "url" | "email" | "password" | "date" | "month" | "week" | "time" | "datetime-local" | "number" | "range" | "color" | "select" | "textarea";
+type AutocompleteAllowed<Control, Value> = Value extends null | undefined ? true :
+  Control extends AutocompleteControl
+    ? Value extends boolean ? (Control extends "hidden" ? false : true)
+      : Value extends string ? string extends Value ? true
+        : AutofillWords<Lowercase<Value>> extends AutofillTokens<Control> ? true : false
+      : false
+    : false;
+type InputControl<Type> = Type extends undefined ? "text" : Type;
+// Broad strings from forwarded options need runtime validation. Keep checking
+// literals and reject autocomplete when none of the input types support it.
+type CheckAutocompleteValue<Control, Value> =
+  string extends Value
+    ? [Extract<Control, AutocompleteControl>] extends [never] ? never : unknown
+    : false extends AutocompleteAllowed<Control, Value> ? never : unknown;
+type CheckAutocomplete<Options, Control> =
+  Options extends { autocomplete?: infer Value }
+    ? CheckAutocompleteValue<Control, Value>
+    : unknown;
+type InputOptions<Type extends InputAttributes['type'], Value extends InputAttributes['autocomplete']> =
+  InputAttributes & { type?: Type; autocomplete?: Value }
+  & CheckAutocompleteValue<InputControl<Type>, Value>;
 
 type ColgroupContent = ColTag | TemplateTag | LiteralTag | CommentTag | null | undefined | boolean | (ColTag | TemplateTag | LiteralTag | CommentTag | null | undefined | boolean)[];
 type DlContent = DtTag | DdTag | DivTag | ScriptTag | TemplateTag | LiteralTag | CommentTag | null | undefined | boolean | (DtTag | DdTag | DivTag | ScriptTag | TemplateTag | LiteralTag | CommentTag | null | undefined | boolean)[];
@@ -2011,7 +2069,8 @@ type KebabCase<S extends string> = S extends `${infer H}${infer T}` ? H extends 
  * Attribute rules:
  * - camelCase keys convert to kebab-case: `{ dataBsToggle: 'x' }` → `data-bs-toggle="x"`
  * - nested objects flatten to kebab-case: `{ data: { id: '1' } }` → `data-id="1"`
- * - boolean attributes: `{ checked: true }` → `checked`. `{ checked: false }` → omitted
+ * - boolean attributes: `true` or `''` renders the bare name. The canonical name (e.g. `'checked'`) renders as a value.
+ *   Use `false`, `null` or `undefined` to omit the attribute.
  * - Boolean ARIA states and supported HTML enumerated attributes use explicit tokens.
  * - `class` accepts a string or string array: `{ class: ['a', 'b'] }` → `class="a b"`
  *
@@ -2185,7 +2244,7 @@ export default class Kensington {
   iframe<T extends IframeAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   image<T extends ImageAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   img(attributes?: ImgAttributes): ImgTag;
-  input(attributes?: InputAttributes): VoidTag;
+  input<const Type extends InputAttributes['type'] = 'text', const Value extends InputAttributes['autocomplete'] = undefined>(attributes?: InputOptions<Type, Value>): VoidTag;
   ins<T extends InsAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   kbd<T extends KbdAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   label<T extends LabelAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
@@ -2259,7 +2318,7 @@ export default class Kensington {
   script<T extends ScriptAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ScriptTag;
   search<T extends SearchAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   section<T extends SectionAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
-  select<T extends SelectAttributes | SelectContent>(attributesOrContent?: T, ...rest: T extends SelectContent ? [] : [content?: SelectContent]): SelectTag;
+  select<const T extends SelectAttributes | SelectContent>(attributesOrContent?: T & CheckAutocomplete<T, "select">, ...rest: T extends SelectContent ? [] : [content?: SelectContent]): SelectTag;
   selectedcontent(attributes?: SelectedcontentAttributes): VoidTag;
   semantics<T extends SemanticsAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   set<T extends SetAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
@@ -2281,7 +2340,7 @@ export default class Kensington {
   td<T extends TdAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): TdTag;
   template<T extends TemplateAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): TemplateTag;
   text<T extends TextAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
-  textarea<T extends TextareaAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
+  textarea<const T extends TextareaAttributes | Content>(attributesOrContent?: T & CheckAutocomplete<T, "textarea">, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   textPath<T extends TextPathAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ContentTag;
   tfoot<T extends TfootAttributes | TfootContent>(attributesOrContent?: T, ...rest: T extends TfootContent ? [] : [content?: TfootContent]): TfootTag;
   th<T extends ThAttributes | Content>(attributesOrContent?: T, ...rest: T extends Content ? [] : [content?: Content]): ThTag;

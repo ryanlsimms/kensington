@@ -48,7 +48,11 @@ t.meta({ charset: 'utf-8' });
 
 - **camelCase → kebab-case**: `{ dataBsToggle: 'collapse' }` → `data-bs-toggle="collapse"`
 - **Nested objects flatten**: `{ data: { bs: { toggle: 'collapse' } } }` → `data-bs-toggle="collapse"`
-- **Boolean attributes**: `{ checked: true }` → `checked`; `{ checked: false }` → attribute omitted entirely
+- **Boolean attributes** accept `true` or `''` to render the bare name, such as `checked`. Pass the attribute's name as a string to render an explicit value, e.g. `{ disabled: 'disabled' }` renders `disabled="disabled"`. Use `false`, `null` or `undefined` to omit it.
+- **Enumerated HTML attributes** accept `''` where the spec explicitly allows an empty value. This renders a bare attribute. For `hidden`, `popover`, and `crossorigin`, `true` also renders the bare name and `false` omits it. Use the boolean `false` to remove `hidden`. The string `'false'` is invalid and browsers treat it as hidden.
+- **Downloads and iframe permissions** accept `true` for a bare attribute or `false` for omission. Use `download: 'data.csv'` to suggest a filename. Use `sandbox: true` for all restrictions or a permission list such as `sandbox: 'allow-forms'` to grant exceptions.
+- **Explicit toggles** map booleans to keywords. `autocapitalize`, `autocomplete`, and `autocorrect` use `on`/`off`, media `preload` uses `auto`/`none`, and `translate` uses `yes`/`no`. Use `null` or `undefined` to omit any of these.
+- **Autocomplete** accepts on/off toggles on forms and compatible controls. Inputs, selects, and textareas also accept ordered autofill details such as `'section-order shipping postal-code'` where the field matches the control. Hidden inputs accept details only. Contact qualifiers require contact fields, and the optional `webauthn` suffix applies to inputs and textareas. TypeScript checks literals and unions. Invalid values throw in strict mode and are omitted in warn and off modes.
 - **class as array**: `{ class: ['foo', 'bar'] }` → `class="foo bar"`
 - **style as object**: `{ style: { backgroundColor: 'red', zIndex: 2 } }` → `style="background-color: red; z-index: 2"`. camelCase and kebab-case keys are both accepted. Values of `undefined` or empty string are silently omitted. Other non-string/number values are flagged when validation is enabled. In TypeScript, the style object is typed with `csstype.Properties` and `csstype.PropertiesHyphen`, providing autocomplete for both camelCase and kebab-case CSS property names.
 - **Always allowed**: `data-*` and all [global HTML attributes](https://html.spec.whatwg.org/multipage/dom.html#global-attributes)
@@ -102,7 +106,7 @@ t.div([t.p('before'), t.inlineComment('note'), t.p('after')]);
 import Kensington from 'kensington';
 
 const t = new Kensington({
-  validationLevel: 'warn',        // 'off' | 'warn' | 'error' — default 'warn'
+  validationLevel: 'warn',        // 'off' | 'warn' | 'error' — default 'off'
   additionalNamespaces: ['hx'],   // allow hx-* attributes (htmx), x-* (alpine), etc.
   additionalGlobalAttributes: {   // allow extra attributes on every element with type validation
     popover: ['auto', 'manual'],
@@ -112,9 +116,11 @@ const t = new Kensington({
 });
 ```
 
+With validation off, rendering still applies attribute rules. For example, Kensington silently omits invalid `autocomplete` values.
+
 ## Custom elements
 
-Extend `Kensington` and use `createCustomTag`. The second argument maps attribute names to their allowed types/values (same format as the runtime attribute validation):
+Extend `Kensington` and use `createCustomTag`. The second argument maps attribute names to allowed types or values. Explicit validators override built-in boolean shorthand for the same name. A custom `preload: Boolean` renders a bare attribute for `true` and omits it for `false`.
 
 ```javascript
 // JavaScript

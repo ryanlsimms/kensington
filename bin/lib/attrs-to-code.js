@@ -1,3 +1,4 @@
+import { isBooleanAttribute } from '../../esm/lib/boolean-attributes.js';
 import { attrName, kebabToCamel, styleToCode } from './html-utils.js';
 
 const allAttributes = await import('../../esm/attributes.js');
@@ -5,7 +6,7 @@ const allAttributes = await import('../../esm/attributes.js');
 const BOOLEAN_ATTRS = new Set(
   Object.values(allAttributes)
     .flatMap(obj => (obj && typeof obj === 'object' ? Object.entries(obj) : []))
-    .filter(([, type]) => type === Boolean)
+    .filter(([name, type]) => isBooleanAttribute(name, type))
     .map(([name]) => name),
 );
 

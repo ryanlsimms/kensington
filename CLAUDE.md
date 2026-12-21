@@ -85,7 +85,8 @@ Kensington is an HTML template library that generates HTML strings (or DOM eleme
 
 - Nested objects flatten to kebab-case: `{ data: { bs: { toggle: 'collapse' } } }` → `data-bs-toggle="collapse"`
 - camelCase keys convert to kebab-case: `{ dataBsToggle: 'collapse' }` → `data-bs-toggle="collapse"`
-- Boolean attributes are included when `true`, omitted when `false`
+- Standard boolean attributes render a bare name for `true` or `''`, preserve the name when supplied as a string value, and are omitted for `false`, `null`, or `undefined`. Enumerated attributes can map booleans to explicit tokens. Validators passed to `createCustomTag` take precedence over built-in shorthand for those names.
+- Autocomplete rules use generated WHATWG tokens and apply to forms and compatible controls. Invalid values throw in error mode, warn and are omitted in warn mode, and are silently omitted in off mode.
 - `style` accepts a plain object: `{ style: { backgroundColor: 'red', zIndex: 2 } }` → `style="background-color: red; z-index: 2"`. camelCase keys are converted to kebab-case; `null`/`undefined`/`false` values are silently omitted; other non-string/number values are flagged by validation.
 - `data-*` is always allowed. Known WAI-ARIA 1.2 names use the shared attribute validator. The constructor accepts `additionalGlobalAttributes` for individual names and `additionalNamespaces` for open prefixes such as `hx`.
 - SVG elements accept all CSS properties as presentation attributes (per the SVG spec). In `esm/attributes.js` a single `svgPresentationAttributes` export object is spread into each SVG element's attribute object to avoid duplicating ~744 entries per element. In `types.d.ts` a single `SvgPresentationAttributes` type is intersected into each SVG element's attribute type for the same reason.
