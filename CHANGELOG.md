@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Boolean shorthand for `autocapitalize`, `autocomplete`, `autocorrect`, `crossorigin`, `download`, `hidden`, `popover`, `preload`, and `sandbox`.
+
+### Changed
+- Validate `autocomplete` by element and input type, including signal updates.
+
+### Fixed
+- Explicit custom validators override built-in boolean shorthand.
+- Accept valid empty and canonical boolean attribute values. TypeScript supports `null` and `undefined` for omission.
+
 ## [2.0.0-signals.31] - 2026-12-08
 
 ### Added

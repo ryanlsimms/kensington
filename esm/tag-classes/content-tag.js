@@ -239,6 +239,7 @@ export default class ContentTag {
     }
     this.additionalGlobalAttributes = options.additionalGlobalAttributes ?? {};
     this.allowedAttributeMap = options.allowedAttributeMap ?? new Map();
+    this.customAttributeNames = options.customAttributeNames;
     this.skipElementAttributeValidation = options.skipElementAttributeValidation ?? false;
     this.contentIsLiteral = options.contentIsLiteral;
     this.indentationLevel = options.indentationLevel ?? 2;
@@ -504,6 +505,7 @@ export default class ContentTag {
       }
     }
 
+    const { customAttributeNames } = this;
     for (const [attrName, attrValue] of attributes) {
       if (attrName === SUBTREE_SIGNAL_KEY) {
         const { signal, prefix, isStyle } = attrValue;
@@ -546,7 +548,7 @@ export default class ContentTag {
               if (isKensingtonSignal(resolved)) {
                 try { resolved = resolved.value; } catch { resolved = null; }
               }
-              resolved = normalizeBooleanAttribute(n, resolved);
+              resolved = normalizeBooleanAttribute(n, resolved, customAttributeNames);
               if (resolved === false || resolved === null || resolved === undefined) { continue; }
               next.set(n, resolved === true ? '' : String(resolved));
             }
@@ -574,7 +576,7 @@ export default class ContentTag {
         listen(attrName.slice(2), attrValue);
       } else if (isKensingtonSignal(attrValue)) {
         ensureLifecycle().signalEffect(attrValue, (el, value) => {
-          const val = normalizeBooleanAttribute(attrName, value);
+          const val = normalizeBooleanAttribute(attrName, value, customAttributeNames);
           if (val === false || val === null || val === undefined) {
             removeAttribute(el, attrName);
           } else if (val === true) {

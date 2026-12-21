@@ -41,8 +41,12 @@ export function attributeString(tag) {
     tag.attributes,
     {
       attrsSet: tag.allowedAttributeMap,
+      customAttributeNames: tag.customAttributeNames,
       encode: true,
       onFunction,
+      tagName: tag.tagName,
+      validationLevel: tag.validationLevel,
+      logger: tag.logger,
       validatorForPrefix: expandedAttributeValidator(tag),
     },
   );
@@ -52,7 +56,13 @@ export function attributeString(tag) {
 export function attributeArray(tag) {
   // setAttribute handles its own encoding.
   return attributesArrayFromObject(tag.attributes, {
-    attrsSet: tag.allowedAttributeMap, encode: false, validatorForPrefix: expandedAttributeValidator(tag),
+    attrsSet: tag.allowedAttributeMap,
+    customAttributeNames: tag.customAttributeNames,
+    encode: false,
+    logger: tag.logger,
+    tagName: tag.tagName,
+    validationLevel: tag.validationLevel,
+    validatorForPrefix: expandedAttributeValidator(tag),
   });
 }
 

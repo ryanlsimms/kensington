@@ -3,7 +3,8 @@ import { isKensingtonSignal } from '../reactive/signal.js';
 import showInvalid from '../util/show-invalid.js';
 import { styleObjectToCss } from '../util/style-utils.js';
 import { camelToKebab, getAttrName } from '../util/text-utils.js';
-import { normalizeBooleanAttribute } from './boolean-attributes.js';
+import { isAutocompleteValid, usesBuiltinAutocomplete } from './autocomplete.js';
+import { isBooleanAttribute, normalizeBooleanAttribute } from './boolean-attributes.js';
 import { propChangeEvent } from './prop-events.js';
 
 export function isValidStyleValue(v) {
@@ -113,7 +114,11 @@ export function attributeValueIsValid(tag, attr, value) {
     ?? tag.allowedAttributeMap.get(kebab)
     ?? tag.additionalGlobalAttributes[kebab];
   if (!__slim__ && type === undefined && isNameOnlyAttribute(kebab)) { return true; }
-  const normalized = normalizeBooleanAttribute(kebab, value);
+  if (typeof value === 'string' && Array.isArray(type) && isBooleanAttribute(kebab, type)
+    && /^[a-z0-9-]+$/i.test(value) && value.toLowerCase() === kebab) {
+    return true;
+  }
+  const normalized = normalizeBooleanAttribute(kebab, value, tag.customAttributeNames);
   return validateAttributeByType(type, value)
     || (normalized !== value && validateAttributeByType(type, normalized));
 }
@@ -142,7 +147,7 @@ function reportInvalidAttributeValues(tag, invalidAttributeValues) {
 }
 
 export function expandedAttributeValidator({
-  additionalGlobalAttributes, allowedAttributeMap, logger, namespaces,
+  additionalGlobalAttributes, allowedAttributeMap, customAttributeNames, logger, namespaces,
   skipElementAttributeValidation, tagName, validationLevel,
 }) {
   if (__slim__ || validationLevel === 'off' || skipElementAttributeValidation) { return undefined; }
@@ -150,6 +155,7 @@ export function expandedAttributeValidator({
   const context = {
     additionalGlobalAttributes,
     allowedAttributeMap,
+    customAttributeNames,
     logger,
     namespaces,
     tagName,
@@ -180,7 +186,16 @@ export function validate(tag) {
   }
   const unallowedAttributes = validateAttributeNames(tag, Object.keys(tag.attributes));
 
-  const invalidAttributeValues = Object.entries(tag.attributes).filter(([attr, value]) => {
+  const attributes = Object.entries(tag.attributes);
+  const type = tag.tagName === 'input'
+    ? attributes.find(([name]) => camelToKebab(name) === 'type')?.[1]
+    : undefined;
+  const invalidAttributeValues = attributes.filter(([attr, value]) => {
+    const name = camelToKebab(attr);
+    if (value !== null && value !== undefined
+      && usesBuiltinAutocomplete(tag.tagName, name, tag.customAttributeNames?.has(name))) {
+      return !isKensingtonSignal(type) && !isKensingtonSignal(value) && !isAutocompleteValid(tag.tagName, type, value);
+    }
     return !unallowedAttributes.includes(attr) && !attributeValueIsValid(tag, attr, value);
   });
   reportInvalidAttributeValues(tag, invalidAttributeValues);

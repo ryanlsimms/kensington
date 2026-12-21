@@ -24,6 +24,31 @@ test('creates void element', async ({ page, bundle }) => {
 
 // ─── attributes ────────────────────────────────────────────────────────────
 
+test('updates boolean shorthand and autocomplete when signals change', async ({ page, bundle }) => {
+  const snapshots = await page.evaluate(async src => {
+    const { applyPendingReactiveUpdates, signal, t } = await import(src);
+    const type = signal('text');
+    const autocomplete = signal(false);
+    const input = t.input({ autocomplete, type }).toElement();
+    const custom = t.createCustomTag('custom-player', { preload: Boolean });
+    const player = custom({ preload: autocomplete }).toElement();
+    const video = t.video({ preload: autocomplete }).toElement();
+    document.body.append(input, player, video);
+    const read = () => [input.getAttribute('autocomplete'),
+      player.getAttribute('preload'),
+      video.getAttribute('preload')];
+    const initial = read();
+    type.set('hidden');
+    applyPendingReactiveUpdates();
+    const hidden = read();
+    autocomplete.set(true);
+    type.set('text');
+    applyPendingReactiveUpdates();
+    return [initial, hidden, read()];
+  }, bundle);
+  expect(snapshots).toEqual([['off', null, 'none'], [null, null, 'none'], ['on', '', 'auto']]);
+});
+
 test('sets string attributes', async ({ page, bundle }) => {
   await page.evaluate(async src => {
     const { t } = await import(src);

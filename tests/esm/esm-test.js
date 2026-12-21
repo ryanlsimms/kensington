@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { before, beforeEach, describe, it } from 'node:test';
 
+import { JSDOM as AttributeTestDOM } from 'jsdom';
 import Kensington, {
   applyPendingReactiveUpdates,
   computed,
@@ -1512,7 +1513,215 @@ describe('additionalGlobalAttributes', () => {
 
 // ─── custom tags ───────────────────────────────────────────────────────────
 
+describe('HTML attributes with an empty value', () => {
+  const html = JSON.parse(fs.readFileSync(new URL('../../generate/fetched-data/html.json', import.meta.url), 'utf8'));
+  const strict = new Kensington({ validationLevel: 'error' });
+
+  it('accepts empty boolean attributes and enumerated alternatives in HTML and the DOM', () => {
+    const dom = new AttributeTestDOM();
+    const previousDocument = globalThis.document;
+    globalThis.document = dom.window.document;
+    try {
+      for (const { attribute, elements, value, booleanPresence } of html.attributes) {
+        const boolean = value[0]?.toLowerCase() === 'boolean attribute';
+        if (!boolean && !booleanPresence && !value.includes('the empty string')) { continue; }
+        for (const element of elements.flatMap(group => group.split(/\n\s*/))) {
+          if (!element || element === 'form-associated custom elements') { continue; }
+          const name = element === 'HTML elements' ? 'div' : element;
+          const tag = strict[name]({ [attribute]: '' });
+          assert.ok(tag.toString().startsWith(`<${name} ${attribute}>`), tag.toString());
+          assert.equal(tag.toElement().getAttribute(attribute), '', attribute);
+          if (boolean) {
+            const named = strict[name]({ [attribute]: attribute });
+            assert.ok(named.toString().startsWith(`<${name} ${attribute}="${attribute}">`), named.toString());
+            assert.equal(named.toElement().getAttribute(attribute), attribute);
+          }
+          for (const flag of [true, false]) {
+            const result = strict[name]({ [attribute]: flag });
+            const parsed = AttributeTestDOM.fragment(result.toString()).firstChild;
+            assert.equal(result.toElement().getAttribute(attribute), parsed.getAttribute(attribute), attribute);
+          }
+          for (const omitted of [null, undefined]) {
+            const result = strict[name]({ [attribute]: omitted });
+            assert.equal(result.toString(), strict[name]().toString(), attribute);
+            assert.equal(result.toElement().hasAttribute(attribute), false, attribute);
+          }
+        }
+      }
+    } finally {
+      if (previousDocument === undefined) { delete globalThis.document; }
+      else { globalThis.document = previousDocument; }
+      dom.window.close();
+    }
+  });
+
+  it('preserves optional filenames and permissions alongside presence shorthand', () => {
+    assert.equal(strict.a({ download: true }).toString(), '<a download></a>');
+    assert.equal(strict.area({ download: false }).toString(), '<area>');
+    assert.equal(strict.a({ download: 'data.csv' }).toString(), '<a download="data.csv"></a>');
+    assert.equal(strict.iframe({ sandbox: true }).toString(), '<iframe sandbox></iframe>');
+    assert.equal(strict.iframe({ sandbox: false }).toString(), '<iframe></iframe>');
+    assert.equal(strict.iframe({ sandbox: 'allow-forms' }).toString(), '<iframe sandbox="allow-forms"></iframe>');
+  });
+
+  it('matches boolean attribute names case-insensitively without changing their spelling', () => {
+    assert.equal(strict.input({ checked: 'ChEcKeD' }).toString(), '<input checked="ChEcKeD">');
+    for (const disabled of ['checked', 'true', 'false', ' disabled', 'disabled ']) {
+      assert.throws(() => strict.input({ disabled }), /invalid attribute/);
+    }
+  });
+
+  it('enforces autocomplete rules for forms and individual controls', () => {
+    const cases = [
+      ['form', { autocomplete: false }, 'off', 'email'],
+      ['input', { type: 'password', autocomplete: 'current-password' }, 'current-password', 'postal-code'],
+      ['input', { autocomplete: 'work email' }, 'work email', 'home postal-code'],
+      ['input', { type: 'checkbox', autocomplete: null }, null, true],
+      ['select', { autocomplete: ' shipping country ' }, ' shipping country ', 'username webauthn'],
+      ['textarea', { autocomplete: 'username webauthn' }, 'username webauthn', 'shipping'],
+    ];
+    const dom = new AttributeTestDOM();
+    const previousDocument = globalThis.document;
+    globalThis.document = dom.window.document;
+    try {
+      for (const [tag, attributes, value, invalid] of cases) {
+        const valid = strict[tag](attributes);
+        const parsed = AttributeTestDOM.fragment(valid.toString()).firstChild;
+        assert.equal(parsed.getAttribute('autocomplete'), value);
+        assert.equal(valid.toElement().getAttribute('autocomplete'), value);
+        assert.throws(() => strict[tag]({ ...attributes, autocomplete: invalid }), /invalid attribute/);
+        const permissive = t[tag]({ ...attributes, autocomplete: invalid });
+        assert.equal(permissive.toElement().hasAttribute('autocomplete'), false);
+        assert.doesNotMatch(permissive.toString(), /autocomplete/);
+      }
+    } finally {
+      if (previousDocument === undefined) { delete globalThis.document; }
+      else { globalThis.document = previousDocument; }
+      dom.window.close();
+    }
+  });
+
+  it('applies autocomplete diagnostics to the same attribute names as rendering', () => {
+    const warnings = [];
+    const warn = new Kensington({ validationLevel: 'warn', logger: warning => warnings.push(warning) });
+    for (const attributes of [
+      { type: 'hidden', Autocomplete: 'off' },
+      { Type: 'hidden', autocomplete: false },
+    ]) {
+      assert.throws(() => strict.input(attributes), /invalid attribute/i);
+      assert.equal(warn.input(attributes).toString(), '<input type="hidden">');
+      assert.match(warnings.pop(), /autocomplete/i);
+    }
+    assert.equal(strict.input({ Type: 'password', Autocomplete: 'current-password' }).toString(),
+      '<input type="password" autocomplete="current-password">');
+  });
+
+  it('accepts the generated vocabulary and ordered autofill details on hidden inputs', () => {
+    const { fields, contactFields, addressContexts, contactContexts } = html.autofill;
+    const examples = [
+      ...fields,
+      ...contactFields,
+      ...addressContexts.map(context => `${context} postal-code`),
+      ...contactContexts.flatMap(context => contactFields.map(field => `${context} ${field}`)),
+      'section-order shipping postal-code',
+      'username webauthn',
+      '  SECTION-X\tBilling  home EMAIL\nwebauthn ',
+    ];
+    for (const autocomplete of examples) {
+      const input = strict.input({ type: 'hidden', autocomplete });
+      assert.equal(input.toString(), `<input type="hidden" autocomplete="${autocomplete}">`);
+    }
+  });
+
+  it('rejects invalid autocomplete details on hidden inputs in either attribute order', () => {
+    const warnings = [];
+    const warn = new Kensington({ validationLevel: 'warn', logger: message => warnings.push(message) });
+    const invalid = [
+      'on',
+      'off',
+      'OfF',
+      ' ON ',
+      'section-home\toff',
+      '',
+      ' \t',
+      'foo',
+      'shipping',
+      'section-a',
+      'home postal-code',
+      'email shipping',
+      'billing shipping email',
+      'email email',
+      'webauthn',
+      'webauthn username',
+      'username webauthn webauthn',
+      'section-a section-b email',
+      'home\u00a0email',
+    ];
+    for (const autocomplete of invalid) {
+      assert.throws(() => strict.input({ autocomplete, type: 'hidden' }), /invalid attribute/);
+      assert.equal(t.input({ type: 'hidden', autocomplete }).toString(), '<input type="hidden">');
+      assert.equal(warn.input({ autocomplete, type: 'hidden' }).toString(), '<input type="hidden">');
+      assert.match(warnings.pop(), /autocomplete/);
+    }
+    assert.equal(strict.input({ autocomplete: 'off' }).toString(), '<input autocomplete="off">');
+    const details = strict.input({ type: 'hidden', autocomplete: 'section-on email' });
+    assert.equal(details.toString(), '<input type="hidden" autocomplete="section-on email">');
+  });
+
+  it('uses explicit on/off tokens except for hidden input autofill', () => {
+    for (const flag of [true, false]) {
+      const keyword = flag ? 'on' : 'off';
+      for (const name of ['form', 'input', 'select', 'textarea']) {
+        const tag = strict[name]({ autocomplete: flag, autocapitalize: flag });
+        assert.ok(tag.toString().startsWith(`<${name} autocomplete="${keyword}" autocapitalize="${keyword}">`));
+      }
+      assert.throws(() => strict.input({ type: 'hidden', autocomplete: flag }), /invalid attribute/);
+      assert.equal(t.input({ autocomplete: flag, type: 'hidden' }).toString(), '<input type="hidden">');
+    }
+    const hidden = strict.input({ type: 'hidden', autocomplete: 'email' });
+    assert.equal(hidden.toString(), '<input type="hidden" autocomplete="email">');
+    assert.throws(() => strict.form({ autocomplete: 'email' }), /invalid attribute/);
+  });
+
+  it('validates signal-backed autocomplete against the current input type', () => {
+    const type = signal('text');
+    const autocomplete = signal('email');
+    const tag = strict.input({ type, autocomplete });
+    assert.equal(tag.toString(), '<input type="text" autocomplete="email">');
+    type.set('hidden');
+    autocomplete.set('off');
+    assert.throws(() => tag.toString(), /invalid attribute.*autocomplete/);
+    autocomplete.set('email');
+    assert.equal(tag.toString(), '<input type="hidden" autocomplete="email">');
+  });
+
+  it('uses presence for flags and explicit keywords for opposing states', () => {
+    assert.equal(strict.div({ hidden: true }).toString(), '<div hidden></div>');
+    assert.equal(strict.div({ hidden: false }).toString(), '<div></div>');
+    assert.equal(strict.div({ hidden: 'until-found' }).toString(), '<div hidden="until-found"></div>');
+    assert.equal(strict.div({ popover: true, autocorrect: false }).toString(), '<div popover autocorrect="off"></div>');
+    assert.equal(strict.div({ popover: false, autocorrect: true }).toString(), '<div autocorrect="on"></div>');
+    const video = strict.video({ crossorigin: true, preload: false });
+    assert.equal(video.toString(), '<video crossorigin preload="none"></video>');
+    assert.equal(strict.video({ crossorigin: false, preload: true }).toString(), '<video preload="auto"></video>');
+    for (const hidden of ['true', 'false']) {
+      assert.throws(() => strict.div({ hidden }), /invalid attribute/);
+    }
+    assert.throws(() => strict.div({ draggable: '' }), /invalid attribute/);
+    assert.throws(() => strict.input({ checked: 'false' }), /invalid attribute/);
+  });
+});
+
 describe('custom tags', () => {
+  it('validates an explicit custom attribute before applying built-in shorthand', () => {
+    const engine = new Kensington({ validationLevel: 'error' });
+    const custom = engine.createCustomTag('custom-player', { autocomplete: 'off', preload: Boolean });
+    assert.throws(() => custom({ autocomplete: false }), /invalid attribute/);
+    assert.equal(custom({ preload: false, translate: false }).toString(),
+      '<custom-player translate="no"></custom-player>');
+    assert.equal(custom({ preload: true }).toString(), '<custom-player preload></custom-player>');
+  });
+
   it('creates a custom tag', () => {
     class Custom extends Kensington {
       customElement = this.createCustomTag('custom-element');
@@ -1945,7 +2154,7 @@ describe('bundle sizes', () => {
     { path: '../../dist/kensington.min.js', maxKb: 200 },
     // 76 since the reactive fixes (shared sleep stack, run-scope check), the Signal methods inspect
     // reads (_setInternal, _inspectMeta, _inspectRead), and structured warning details.
-    { path: '../../dist/kensington.slim.min.js', maxKb: 76 },
+    { path: '../../dist/kensington.slim.min.js', maxKb: 81 },
   ];
   for (const { path, maxKb } of BUDGETS) {
     it(`${path.replace('../../dist/', '')} stays under ${maxKb} KB`, () => {

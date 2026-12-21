@@ -1,8 +1,10 @@
 import { __slim__ } from '../../attributes.js';
 import { _bindingEffect, _internalComputed, isKensingtonSignal } from '../reactive/signal.js';
 import he from '../util/he.js';
+import showInvalid from '../util/show-invalid.js';
 import { styleObjectToCss } from '../util/style-utils.js';
 import { getAttrName } from '../util/text-utils.js';
+import { isAutocompleteValid, usesBuiltinAutocomplete } from './autocomplete.js';
 import { normalizeBooleanAttribute } from './boolean-attributes.js';
 
 // Marker used as the first element of an attribute pair when the value is a
@@ -49,14 +51,43 @@ function deriveClassList(parts) {
   });
 }
 
+function applyAutocomplete(pairs, { index, value }, { tagName, encode, validationLevel, logger }) {
+  const type = tagName === 'input' ? pairs.find(([name]) => name === 'type')?.[1] : undefined;
+  if (!isKensingtonSignal(value) && !isKensingtonSignal(type)) {
+    if (!isAutocompleteValid(tagName, type, value)) { pairs.splice(index, 1); }
+    return;
+  }
+  const resolve = () => {
+    const current = isKensingtonSignal(value) ? value.get() : value;
+    const inputType = isKensingtonSignal(type) ? type.get() : type;
+    if (current === null || current === undefined || isAutocompleteValid(tagName, inputType, current)) {
+      return current;
+    }
+    if (!__slim__ && validationLevel !== 'off') {
+      showInvalid(`invalid attribute \`autocomplete\` given for element \`${tagName}\``, validationLevel, logger);
+    }
+    return null;
+  };
+  if (encode) {
+    const current = resolve();
+    if (current === null || current === undefined) { pairs.splice(index, 1); }
+    else { pairs[index][1] = he.encode(String(normalizeBooleanAttribute('autocomplete', current))); }
+  } else {
+    // Validate the initial snapshot before a computed can report later errors asynchronously.
+    if (!__slim__ && validationLevel === 'error') { resolve(); }
+    pairs[index][1] = _internalComputed(resolve);
+  }
+}
+
 export function attributesArrayFromObject(obj, options = {}) {
-  const { encode, prefix = '', validatorForPrefix } = options;
+  const { customAttributeNames, encode, prefix = '', tagName, validatorForPrefix } = options;
   const validate = !__slim__ && prefix && validatorForPrefix?.(prefix);
   const rawAttributes = !__slim__ && (options.rawAttributes ?? (validate ? [] : undefined));
   const attrsSet = options.attrsSet ?? new Map();
   // Only nested plain objects need cycle detection. Most attributes are primitives or
   // signals, so allocate the WeakSet when the first nested object is expanded.
   let seen = options.seen;
+  let autocomplete;
   const result = [];
 
   for (const attr of Object.keys(obj)) {
@@ -81,7 +112,10 @@ export function attributesArrayFromObject(obj, options = {}) {
     if (rawAttributes && (typeof val !== 'object' || Array.isArray(val) || isKensingtonSignal(val))) {
       rawAttributes.push([attrName, val]);
     }
-    val = normalizeBooleanAttribute(attrName, val);
+    val = normalizeBooleanAttribute(attrName, val, customAttributeNames);
+    if (usesBuiltinAutocomplete(tagName, attrName, customAttributeNames?.has(attrName))) {
+      autocomplete = { index: result.length, value: val };
+    }
 
     if (val === false) { continue; }
     if (val === true) {
@@ -101,7 +135,9 @@ export function attributesArrayFromObject(obj, options = {}) {
       const isObjectValued = current && typeof current === 'object' && !Array.isArray(current);
       if (isObjectValued || attrName === 'aria' || attr === 'style') {
         const isStyle = attr === 'style';
-        result.push([SUBTREE_SIGNAL_KEY, { signal: val, prefix: attrName, attrsSet, encode, isStyle }]);
+        result.push([SUBTREE_SIGNAL_KEY, {
+          signal: val, prefix: attrName, attrsSet, customAttributeNames, encode, isStyle,
+        }]);
       } else {
         result.push([attrName, val]);
       }
@@ -161,6 +197,7 @@ export function attributesArrayFromObject(obj, options = {}) {
       seen.add(val);
       result.push(...attributesArrayFromObject(val, {
         attrsSet,
+        customAttributeNames,
         encode,
         prefix: attrName,
         seen,
@@ -179,15 +216,18 @@ export function attributesArrayFromObject(obj, options = {}) {
     const value = String(val);
     result.push([attrName, encode ? he.encode(value) : value]);
   }
+  if (autocomplete && result[autocomplete.index]?.[0] === 'autocomplete') {
+    applyAutocomplete(result, autocomplete, options);
+  }
   if (validate) { validate(result, rawAttributes); }
   return result;
 }
 
-function expandAttributeSnapshot(value, { prefix, attrsSet }, validate) {
+function expandAttributeSnapshot(value, { prefix, attrsSet, customAttributeNames }, validate) {
   const rawAttributes = !__slim__ && validate ? [] : undefined;
   const pairs = value && typeof value === 'object' && !Array.isArray(value)
     ? attributesArrayFromObject(value, {
-      prefix, attrsSet, encode: false, ...(!__slim__ && rawAttributes ? { rawAttributes } : {}),
+      prefix, attrsSet, customAttributeNames, encode: false, ...(!__slim__ && rawAttributes ? { rawAttributes } : {}),
     })
     : [];
   if (!__slim__) { validate?.(pairs, rawAttributes); }
@@ -260,7 +300,7 @@ export function prepareAttributeBindings(attributes, ensureLifecycle, validatorF
 }
 
 export function attributesStringFromObject(obj, options = {}) {
-  const { onFunction, encode, validatorForPrefix } = options;
+  const { customAttributeNames, onFunction, encode, validatorForPrefix } = options;
   let result = '';
   const subtreeSignalToString = rawVal => {
     const { signal, prefix, attrsSet, isStyle } = rawVal;
@@ -273,7 +313,9 @@ export function attributesStringFromObject(obj, options = {}) {
       const css = styleObjectToCss(resolveStyleSignals(snapshot));
       return css ? `${prefix}="${encode ? he.encode(css) : css}"` : '';
     }
-    return attributesStringFromObject(snapshot, { onFunction, encode, attrsSet, prefix, validatorForPrefix });
+    return attributesStringFromObject(snapshot, {
+      onFunction, encode, attrsSet, customAttributeNames, prefix, validatorForPrefix,
+    });
   };
   for (const [name, rawVal] of attributesArrayFromObject(obj, options)) {
     if (name === SUBTREE_SIGNAL_KEY) {
@@ -286,7 +328,7 @@ export function attributesStringFromObject(obj, options = {}) {
     }
     let val = rawVal;
     if (isKensingtonSignal(val)) {
-      val = normalizeBooleanAttribute(name, val.get());
+      val = normalizeBooleanAttribute(name, val.get(), customAttributeNames);
       if (val === false || val === null || val === undefined) {
         continue;
       }

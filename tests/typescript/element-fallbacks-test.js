@@ -73,6 +73,7 @@ test('generates spec members and prefers the caller DOM map', () => {
   assert.match(fallback, /selectOption\(arg0\?: number\): void;/u);
   assert.doesNotMatch(fallback, /'input'|constructor/u);
   const generated = buildDeclarations({
+    autofill: htmlData.autofill,
     elements: [
       {
         ...fallbackProbe,

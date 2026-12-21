@@ -235,15 +235,97 @@ t.wbr();
 
 t.input({ type: 'checkbox', checked: true });
 t.input({ type: 'checkbox', checked: false });
+t.input({ checked: 'checked', disabled: 'DISABLED' });
+t.button({ disabled: 'disabled' });
+t.div({ inert: 'inert' });
+// @ts-expect-error - a boolean attribute accepts only its own name or an empty string
+t.input({ checked: 'disabled' });
 t.input({ type: 'text', maxlength: 80 });
 
-// @ts-expect-error - checked must be boolean, not string
+// @ts-expect-error - checked rejects nonempty strings
 t.input({ checked: 'maybe' });
 
 t.form({ method: 'get' });
 t.form({ method: 'GET' });
 t.form({ method: 'post' });
 t.form({ method: 'POST' });
+for (const flag of [true, false, null, undefined] as const) {
+  t.form({ autocomplete: flag, autocapitalize: flag });
+  t.input({ type: 'text', autocomplete: flag });
+  t.input({ autocomplete: flag });
+  t.select({ autocomplete: flag });
+  t.textarea({ autocomplete: flag });
+  t.a({ download: flag });
+  t.area({ download: flag });
+  t.iframe({ sandbox: flag });
+}
+t.input({ type: 'hidden', autocomplete: 'email' });
+t.a({ download: 'data.csv' });
+t.iframe({ sandbox: 'allow-forms' });
+// @ts-expect-error - hidden inputs only accept autofill detail tokens
+t.input({ type: 'hidden', autocomplete: false });
+// @ts-expect-error - explicit on/off tokens are invalid on hidden inputs
+t.input({ type: 'hidden', autocomplete: 'on' });
+// @ts-expect-error - HTML token matching is case-insensitive
+t.input({ autocomplete: 'OfF', type: 'hidden' });
+t.input({ type: 'text', autocomplete: 'off' });
+t.input({ type: 'hidden', autocomplete: 'section-order shipping postal-code' });
+t.input({ type: 'hidden', autocomplete: null });
+t.input({ type: 'hidden', autocomplete: 'section-Blue SHIPPING\twork email webauthn' });
+t.input({ type: 'hidden', autocomplete: '  username  webauthn ' });
+t.input({ type: 'hidden', autocomplete: 'billing postal-code' });
+t.input({ type: 'password', autocomplete: 'current-password' });
+t.input({ autocomplete: 'work email' });
+t.input({ type: signal<'text' | 'hidden'>('text'), autocomplete: signal(false) });
+t.video({ preload: signal(false) });
+t.div({ hidden: signal<'until-found' | ''>('') });
+type ForwardedInputOptions = Parameters<typeof t.input>[0];
+function forwardInput(options?: ForwardedInputOptions) {
+  return t.input(options);
+}
+forwardInput({ type: 'text', autocomplete: 'email' });
+forwardInput({ type: 'checkbox', checked: true });
+forwardInput();
+declare const dynamicInputOptions: { type: 'text' | 'checkbox'; autocomplete?: string };
+t.input(dynamicInputOptions);
+// @ts-expect-error - input rejects misspelled attributes
+t.input({ type: 'text', autocomplet: 'email' });
+// @ts-expect-error - a known unsupported input type rejects dynamic autocomplete too
+t.input({ type: 'checkbox', autocomplete: dynamicInputOptions.autocomplete });
+t.select({ autocomplete: 'shipping country' }, t.option('US'));
+t.textarea({ autocomplete: 'street-address' }, 'Address');
+// @ts-expect-error - checkbox inputs do not support autocomplete
+t.input({ type: 'checkbox', autocomplete: true });
+// @ts-expect-error - postal codes are incompatible with password controls
+t.input({ type: 'password', autocomplete: 'postal-code' });
+// @ts-expect-error - the credential suffix is only valid on input and textarea
+t.select({ autocomplete: 'username webauthn' });
+// @ts-expect-error - textareas also require valid detail tokens
+t.textarea({ autocomplete: 'home postal-code' });
+// @ts-expect-error - forms accept on/off, and field tokens belong to controls
+t.form({ autocomplete: 'postal-code' });
+for (const token of ['on', 'On', 'oN', 'ON', 'off', 'ofF', 'oFf', 'oFF', 'Off', 'OfF', 'OFf', 'OFF'] as const) {
+  t.form({ autocomplete: token });
+}
+// @ts-expect-error - form keywords do not accept surrounding whitespace
+t.form({ autocomplete: ' ON ' });
+declare const dynamicDetail: string;
+t.input({ type: 'hidden', autocomplete: dynamicDetail });
+declare const validDetails: 'email' | 'home tel';
+t.input({ type: 'hidden', autocomplete: validDetails });
+declare const mixedDetails: 'email' | 'off';
+// @ts-expect-error - every literal in a union must be valid
+t.input({ type: 'hidden', autocomplete: mixedDetails });
+// @ts-expect-error - a field is required
+t.input({ type: 'hidden', autocomplete: '' });
+// @ts-expect-error - unknown fields are invalid
+t.input({ type: 'hidden', autocomplete: 'foo' });
+// @ts-expect-error - contact contexts require contact fields
+t.input({ type: 'hidden', autocomplete: 'home postal-code' });
+// @ts-expect-error - the address context must precede the field
+t.input({ type: 'hidden', autocomplete: 'email shipping' });
+// @ts-expect-error - webauthn must follow a field
+t.input({ type: 'hidden', autocomplete: 'webauthn' });
 
 // @ts-expect-error - 'delete' is not a valid form method
 t.form({ method: 'delete' });
@@ -251,6 +333,17 @@ t.form({ method: 'delete' });
 t.html({ lang: 'en' });
 t.div({ dir: 'ltr' });
 t.div({ hidden: 'hidden' });
+t.div({ hidden: 'until-found', popover: 'hint' });
+for (const flag of [true, false, '', null, undefined] as const) {
+  t.input({ checked: flag, disabled: flag, required: flag });
+  t.div({ hidden: flag, popover: flag, autocorrect: flag, contenteditable: flag,
+    spellcheck: flag, translate: flag, writingsuggestions: flag });
+  t.video({ crossorigin: flag, preload: flag });
+}
+// @ts-expect-error - boolean shorthand does not add string keywords
+t.div({ hidden: 'false' });
+// @ts-expect-error - draggable requires an explicit state
+t.div({ draggable: '' });
 
 // @ts-expect-error - dir only accepts specific string literals
 t.div({ dir: 'sideways' });

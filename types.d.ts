@@ -241,37 +241,37 @@ export interface NameSpaceAttributes {
 
 export type GlobalAttributes = {
   accesskey?: Reactive<string>;
-  autocapitalize?: Reactive<"on" | "off" | "none" | "sentences" | "words" | "characters">;
-  autocorrect?: Reactive<"on" | "off">;
-  autofocus?: Reactive<boolean>;
+  autocapitalize?: Reactive<"on" | "off" | "none" | "sentences" | "words" | "characters" | boolean | null | undefined>;
+  autocorrect?: Reactive<"on" | "off" | "" | boolean | null | undefined>;
+  autofocus?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   class?: Reactive<string | ClassValue[]>;
-  contenteditable?: Reactive<"true" | "false" | "plaintext-only" | boolean | null | undefined>;
+  contenteditable?: Reactive<"true" | "false" | "plaintext-only" | "" | boolean | null | undefined>;
   dir?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   draggable?: Reactive<"true" | "false" | boolean | null | undefined>;
   enterkeyhint?: Reactive<"enter" | "done" | "go" | "next" | "previous" | "search" | "send">;
   headingoffset?: Reactive<number | `${number}`>;
-  headingreset?: Reactive<boolean>;
-  hidden?: Reactive<boolean | "until-found" | "hidden">;
+  headingreset?: Reactive<boolean | null | undefined | "" | "headingreset" | "HEADINGRESET">;
+  hidden?: Reactive<"until-found" | "hidden" | "" | boolean | null | undefined>;
   id?: Reactive<string>;
-  inert?: Reactive<boolean>;
+  inert?: Reactive<boolean | null | undefined | "" | "inert" | "INERT">;
   inputmode?: Reactive<"none" | "text" | "tel" | "email" | "url" | "numeric" | "decimal" | "search">;
   is?: Reactive<string>;
   itemid?: Reactive<string>;
   itemprop?: Reactive<string>;
   itemref?: Reactive<string>;
-  itemscope?: Reactive<boolean>;
+  itemscope?: Reactive<boolean | null | undefined | "" | "itemscope" | "ITEMSCOPE">;
   itemtype?: Reactive<string>;
   lang?: Reactive<string>;
   nonce?: Reactive<string>;
-  popover?: Reactive<"auto" | "manual" | "hint">;
+  popover?: Reactive<"auto" | "manual" | "hint" | "" | boolean | null | undefined>;
   role?: Reactive<string>;
   slot?: Reactive<string>;
-  spellcheck?: Reactive<"true" | "false" | boolean | null | undefined>;
+  spellcheck?: Reactive<"true" | "false" | "" | boolean | null | undefined>;
   style?: Reactive<string | (csstype.Properties<string | number> & csstype.PropertiesHyphen<string | number> & CustomCSSProperties)> | ReactiveStyleProperties;
   tabindex?: Reactive<number | `${number}`>;
   title?: Reactive<string>;
-  translate?: Reactive<"yes" | "no" | boolean | null | undefined>;
-  writingsuggestions?: Reactive<"true" | "false" | boolean | null | undefined>;
+  translate?: Reactive<"yes" | "no" | "" | boolean | null | undefined>;
+  writingsuggestions?: Reactive<"true" | "false" | "" | boolean | null | undefined>;
 }
 
 /** The DOM supplies currentTarget during dispatch. Capture it before awaiting in a handler. */
@@ -366,7 +366,7 @@ export type GlobalEvents<E extends EventTarget | null = EventTarget | null> = {
   on?: Element extends E ? LegacyEventHandlers : EventHandlers<E>;
 }
 type SvgGlobalAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'id'?: Reactive<string>;
   'lang'?: Reactive<string>;
@@ -506,7 +506,7 @@ type SvgPresentationAttributes = {
 
 type AAttributes = {
   'displaystyle'?: Reactive<string>;
-  'download'?: Reactive<string>;
+  'download'?: Reactive<string | boolean | null | undefined>;
   'href'?: Reactive<string>;
   'hreflang'?: Reactive<string>;
   'mathbackground'?: Reactive<string>;
@@ -607,7 +607,7 @@ type AnimateTransformAttributes = {
 } & TagOptions<PropFor<'animateTransform'>> & SvgPresentationAttributes & SvgConditionalAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'animateTransform'>> & SvgGlobalEvents<SvgElementFor<'animateTransform'>>;
 
 type AnnotationAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -623,7 +623,7 @@ type AnnotationAttributes = {
 } & TagOptions<PropFor<'annotation'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type AnnotationXmlAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -642,7 +642,7 @@ type AnnotationXmlAttributes = {
 type AreaAttributes = {
   'alt'?: Reactive<string>;
   'coords'?: Reactive<string>;
-  'download'?: Reactive<string>;
+  'download'?: Reactive<string | boolean | null | undefined>;
   'href'?: Reactive<string>;
   'ping'?: Reactive<string>;
   'referrerpolicy'?: Reactive<string>;
@@ -656,13 +656,13 @@ type ArticleAttributes = TagOptions<PropFor<'article'>> & NameSpaceAttributes & 
 type AsideAttributes = TagOptions<PropFor<'aside'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'aside'>>;
 
 type AudioAttributes = {
-  'autoplay'?: Reactive<boolean>;
-  'controls'?: Reactive<boolean>;
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
+  'autoplay'?: Reactive<boolean | null | undefined | "" | "autoplay" | "AUTOPLAY">;
+  'controls'?: Reactive<boolean | null | undefined | "" | "controls" | "CONTROLS">;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
   'loading'?: Reactive<"lazy" | "eager">;
-  'loop'?: Reactive<boolean>;
-  'muted'?: Reactive<boolean>;
-  'preload'?: Reactive<"none" | "metadata" | "auto">;
+  'loop'?: Reactive<boolean | null | undefined | "" | "loop" | "LOOP">;
+  'muted'?: Reactive<boolean | null | undefined | "" | "muted" | "MUTED">;
+  'preload'?: Reactive<"none" | "metadata" | "auto" | "" | boolean | null | undefined>;
   'src'?: Reactive<string>;
 } & TagOptions<PropFor<'audio'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'audio'>>;
 
@@ -707,12 +707,12 @@ type BrAttributes = TagOptions<PropFor<'br'>> & NameSpaceAttributes & GlobalAttr
 type ButtonAttributes = {
   'command'?: Reactive<string>;
   'commandfor'?: Reactive<string>;
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'form'?: Reactive<string>;
   'formaction'?: Reactive<string>;
   'formenctype'?: Reactive<"application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain">;
   'formmethod'?: Reactive<"get" | "GET" | "post" | "POST" | "dialog" | "DIALOG">;
-  'formnovalidate'?: Reactive<boolean>;
+  'formnovalidate'?: Reactive<boolean | null | undefined | "" | "formnovalidate" | "FORMNOVALIDATE">;
   'formtarget'?: Reactive<string>;
   'name'?: Reactive<string>;
   'popovertarget'?: Reactive<string>;
@@ -771,13 +771,13 @@ type DescAttributes = TagOptions<PropFor<'desc'>> & SvgPresentationAttributes & 
 
 type DetailsAttributes = {
   'name'?: Reactive<string>;
-  'open'?: Reactive<boolean>;
+  'open'?: Reactive<boolean | null | undefined | "" | "open" | "OPEN">;
 } & TagOptions<PropFor<'details'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'details'>>;
 
 type DfnAttributes = TagOptions<PropFor<'dfn'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'dfn'>>;
 
 type DialogAttributes = {
-  'open'?: Reactive<boolean>;
+  'open'?: Reactive<boolean | null | undefined | "" | "open" | "OPEN">;
 } & TagOptions<PropFor<'dialog'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'dialog'>>;
 
 type DivAttributes = TagOptions<PropFor<'div'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'div'>>;
@@ -856,7 +856,7 @@ type FeTileAttributes = TagOptions<PropFor<'feTile'>> & SvgPresentationAttribute
 type FeTurbulenceAttributes = TagOptions<PropFor<'feTurbulence'>> & SvgPresentationAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'feTurbulence'>> & SvgGlobalEvents<SvgElementFor<'feTurbulence'>>;
 
 type FieldsetAttributes = {
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'form'?: Reactive<string>;
   'name'?: Reactive<string>;
 } & TagOptions<PropFor<'fieldset'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'fieldset'>>;
@@ -882,11 +882,11 @@ type FormAttributes = {
   'accept-charset'?: Reactive<string>;
   'acceptCharset'?: Reactive<string>;
   'action'?: Reactive<string>;
-  'autocomplete'?: Reactive<"on" | "off">;
+  'autocomplete'?: Reactive<"on" | "oN" | "On" | "ON" | "off" | "ofF" | "oFf" | "oFF" | "Off" | "OfF" | "OFf" | "OFF" | boolean | null | undefined>;
   'enctype'?: Reactive<"application/x-www-form-urlencoded" | "APPLICATION/X-WWW-FORM-URLENCODED" | "multipart/form-data" | "MULTIPART/FORM-DATA" | "text/plain" | "TEXT/PLAIN">;
   'method'?: Reactive<"get" | "GET" | "post" | "POST" | "dialog" | "DIALOG">;
   'name'?: Reactive<string>;
-  'novalidate'?: Reactive<boolean>;
+  'novalidate'?: Reactive<boolean | null | undefined | "" | "novalidate" | "NOVALIDATE">;
   'rel'?: Reactive<string>;
   'target'?: Reactive<string>;
 } & TagOptions<PropFor<'form'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'form'>>;
@@ -919,19 +919,19 @@ type IAttributes = TagOptions<PropFor<'i'>> & NameSpaceAttributes & GlobalAttrib
 
 type IframeAttributes = {
   'allow'?: Reactive<string>;
-  'allowfullscreen'?: Reactive<boolean>;
+  'allowfullscreen'?: Reactive<boolean | null | undefined | "" | "allowfullscreen" | "ALLOWFULLSCREEN">;
   'height'?: Reactive<number | `${number}`>;
   'loading'?: Reactive<"lazy" | "eager">;
   'name'?: Reactive<string>;
   'referrerpolicy'?: Reactive<string>;
-  'sandbox'?: Reactive<string>;
+  'sandbox'?: Reactive<string | boolean | null | undefined>;
   'src'?: Reactive<string>;
   'srcdoc'?: Reactive<string>;
   'width'?: Reactive<number | `${number}`>;
 } & TagOptions<PropFor<'iframe'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'iframe'>>;
 
 type ImageAttributes = {
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
   'height'?: Reactive<number | string>;
   'href'?: Reactive<string>;
   'preserveAspectRatio'?: Reactive<string>;
@@ -942,12 +942,12 @@ type ImageAttributes = {
 
 type ImgAttributes = {
   'alt'?: Reactive<string>;
-  'controls'?: Reactive<boolean>;
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
+  'controls'?: Reactive<boolean | null | undefined | "" | "controls" | "CONTROLS">;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
   'decoding'?: Reactive<"sync" | "async" | "auto">;
   'fetchpriority'?: Reactive<"auto" | "high" | "low">;
   'height'?: Reactive<number | `${number}`>;
-  'ismap'?: Reactive<boolean>;
+  'ismap'?: Reactive<boolean | null | undefined | "" | "ismap" | "ISMAP">;
   'loading'?: Reactive<"lazy" | "eager">;
   'referrerpolicy'?: Reactive<string>;
   'sizes'?: Reactive<string>;
@@ -959,18 +959,18 @@ type ImgAttributes = {
 
 type InputAttributes = {
   'accept'?: Reactive<string>;
-  'alpha'?: Reactive<boolean>;
+  'alpha'?: Reactive<boolean | null | undefined | "" | "alpha" | "ALPHA">;
   'alt'?: Reactive<string>;
-  'autocomplete'?: Reactive<string>;
-  'checked'?: Reactive<boolean>;
+  'autocomplete'?: Reactive<string | boolean | null | undefined>;
+  'checked'?: Reactive<boolean | null | undefined | "" | "checked" | "CHECKED">;
   'colorspace'?: Reactive<"limited-srgb" | "display-p3">;
   'dirname'?: Reactive<string>;
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'form'?: Reactive<string>;
   'formaction'?: Reactive<string>;
   'formenctype'?: Reactive<"application/x-www-form-urlencoded" | "multipart/form-data" | "text/plain">;
   'formmethod'?: Reactive<"get" | "GET" | "post" | "POST" | "dialog" | "DIALOG">;
-  'formnovalidate'?: Reactive<boolean>;
+  'formnovalidate'?: Reactive<boolean | null | undefined | "" | "formnovalidate" | "FORMNOVALIDATE">;
   'formtarget'?: Reactive<string>;
   'height'?: Reactive<number | `${number}`>;
   'list'?: Reactive<string>;
@@ -978,14 +978,14 @@ type InputAttributes = {
   'maxlength'?: Reactive<number | `${number}`>;
   'min'?: Reactive<string>;
   'minlength'?: Reactive<number | `${number}`>;
-  'multiple'?: Reactive<boolean>;
+  'multiple'?: Reactive<boolean | null | undefined | "" | "multiple" | "MULTIPLE">;
   'name'?: Reactive<string>;
   'pattern'?: Reactive<string>;
   'placeholder'?: Reactive<string>;
   'popovertarget'?: Reactive<string>;
   'popovertargetaction'?: Reactive<"toggle" | "show" | "hide">;
-  'readonly'?: Reactive<boolean>;
-  'required'?: Reactive<boolean>;
+  'readonly'?: Reactive<boolean | null | undefined | "" | "readonly" | "READONLY">;
+  'required'?: Reactive<boolean | null | undefined | "" | "required" | "REQUIRED">;
   'size'?: Reactive<number | `${number}`>;
   'src'?: Reactive<string>;
   'step'?: Reactive<number | string>;
@@ -1034,8 +1034,8 @@ type LinkAttributes = {
   'as'?: Reactive<string>;
   'blocking'?: Reactive<string>;
   'color'?: Reactive<string>;
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
-  'disabled'?: Reactive<boolean>;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'fetchpriority'?: Reactive<"auto" | "high" | "low">;
   'href'?: Reactive<string>;
   'hreflang'?: Reactive<string>;
@@ -1051,7 +1051,7 @@ type LinkAttributes = {
 
 type MactionAttributes = {
   'actiontype'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1091,7 +1091,7 @@ type MaskAttributes = {
 } & TagOptions<PropFor<'mask'>> & SvgPresentationAttributes & SvgConditionalAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'mask'>> & SvgGlobalEvents<SvgElementFor<'mask'>>;
 
 type MathAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'display'?: Reactive<string>;
@@ -1109,7 +1109,7 @@ type MathAttributes = {
 } & TagOptions<PropFor<'math'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MencloseAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1128,7 +1128,7 @@ type MencloseAttributes = {
 type MenuAttributes = TagOptions<PropFor<'menu'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'menu'>>;
 
 type MerrorAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1164,7 +1164,7 @@ type MeterAttributes = {
 } & TagOptions<PropFor<'meter'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'meter'>>;
 
 type MfencedAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'close'?: Reactive<string>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
@@ -1175,7 +1175,7 @@ type MfencedAttributes = {
   'mathcolor'?: Reactive<string>;
   'mathsize'?: Reactive<string>;
   'nonce'?: Reactive<string>;
-  'open'?: Reactive<boolean>;
+  'open'?: Reactive<boolean | null | undefined | "" | "open" | "OPEN">;
   'scriptlevel'?: Reactive<string>;
   'separators'?: Reactive<string>;
   'style'?: Reactive<string | (csstype.Properties<string | number> & csstype.PropertiesHyphen<string | number> & CustomCSSProperties)> | ReactiveStyleProperties;
@@ -1183,7 +1183,7 @@ type MfencedAttributes = {
 } & TagOptions<PropFor<'mfenced'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MfracAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'denomalign'?: Reactive<string>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
@@ -1202,7 +1202,7 @@ type MfracAttributes = {
 } & TagOptions<PropFor<'mfrac'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MiAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1218,7 +1218,7 @@ type MiAttributes = {
 } & TagOptions<PropFor<'mi'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MmultiscriptsAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1236,7 +1236,7 @@ type MmultiscriptsAttributes = {
 } & TagOptions<PropFor<'mmultiscripts'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MnAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1253,7 +1253,7 @@ type MnAttributes = {
 
 type MoAttributes = {
   'accent'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1279,7 +1279,7 @@ type MoAttributes = {
 
 type MoverAttributes = {
   'accent'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1295,7 +1295,7 @@ type MoverAttributes = {
 } & TagOptions<PropFor<'mover'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MpaddedAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'depth'?: Reactive<string>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
@@ -1320,7 +1320,7 @@ type MpathAttributes = {
 } & TagOptions<PropFor<'mpath'>> & SvgPresentationAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'mpath'>> & SvgGlobalEvents<SvgElementFor<'mpath'>>;
 
 type MphantomAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1336,7 +1336,7 @@ type MphantomAttributes = {
 } & TagOptions<PropFor<'mphantom'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MprescriptsAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1352,7 +1352,7 @@ type MprescriptsAttributes = {
 } & TagOptions<PropFor<'mprescripts'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MrootAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1368,7 +1368,7 @@ type MrootAttributes = {
 } & TagOptions<PropFor<'mroot'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MrowAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1384,7 +1384,7 @@ type MrowAttributes = {
 } & TagOptions<PropFor<'mrow'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MsAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1402,7 +1402,7 @@ type MsAttributes = {
 } & TagOptions<PropFor<'ms'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MspaceAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1420,7 +1420,7 @@ type MspaceAttributes = {
 } & TagOptions<PropFor<'mspace'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MsqrtAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1436,7 +1436,7 @@ type MsqrtAttributes = {
 } & TagOptions<PropFor<'msqrt'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MstyleAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'background'?: Reactive<string>;
   'class'?: Reactive<string | ClassValue[]>;
   'color'?: Reactive<string>;
@@ -1460,7 +1460,7 @@ type MstyleAttributes = {
 } & TagOptions<PropFor<'mstyle'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MsubAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1477,7 +1477,7 @@ type MsubAttributes = {
 } & TagOptions<PropFor<'msub'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MsubsupAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1495,7 +1495,7 @@ type MsubsupAttributes = {
 } & TagOptions<PropFor<'msubsup'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MsupAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1513,7 +1513,7 @@ type MsupAttributes = {
 
 type MtableAttributes = {
   'align'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'columnalign'?: Reactive<string>;
   'columnlines'?: Reactive<string>;
@@ -1538,7 +1538,7 @@ type MtableAttributes = {
 } & TagOptions<PropFor<'mtable'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MtdAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'columnalign'?: Reactive<string>;
   'columnspan'?: Reactive<string>;
@@ -1558,7 +1558,7 @@ type MtdAttributes = {
 } & TagOptions<PropFor<'mtd'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MtextAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1574,7 +1574,7 @@ type MtextAttributes = {
 } & TagOptions<PropFor<'mtext'>> & NameSpaceAttributes & GlobalEvents<MathMLElement>;
 
 type MtrAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'columnalign'?: Reactive<string>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
@@ -1593,7 +1593,7 @@ type MtrAttributes = {
 
 type MunderAttributes = {
   'accentunder'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1611,7 +1611,7 @@ type MunderAttributes = {
 type MunderoverAttributes = {
   'accent'?: Reactive<string>;
   'accentunder'?: Reactive<string>;
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1640,20 +1640,20 @@ type ObjectAttributes = {
 } & TagOptions<PropFor<'object'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'object'>>;
 
 type OlAttributes = {
-  'reversed'?: Reactive<boolean>;
+  'reversed'?: Reactive<boolean | null | undefined | "" | "reversed" | "REVERSED">;
   'start'?: Reactive<number | `${number}`>;
   'type'?: Reactive<"1" | "a" | "A" | "i" | "I">;
 } & TagOptions<PropFor<'ol'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'ol'>>;
 
 type OptgroupAttributes = {
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'label'?: Reactive<string>;
 } & TagOptions<PropFor<'optgroup'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'optgroup'>>;
 
 type OptionAttributes = {
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'label'?: Reactive<string>;
-  'selected'?: Reactive<boolean>;
+  'selected'?: Reactive<boolean | null | undefined | "" | "selected" | "SELECTED">;
   'value'?: Reactive<number | string>;
 } & TagOptions<PropFor<'option'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'option'>>;
 
@@ -1740,14 +1740,14 @@ type SAttributes = TagOptions<PropFor<'s'>> & NameSpaceAttributes & GlobalAttrib
 type SampAttributes = TagOptions<PropFor<'samp'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'samp'>>;
 
 type ScriptAttributes = {
-  'async'?: Reactive<boolean>;
+  'async'?: Reactive<boolean | null | undefined | "" | "async" | "ASYNC">;
   'blocking'?: Reactive<string>;
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
-  'defer'?: Reactive<boolean>;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
+  'defer'?: Reactive<boolean | null | undefined | "" | "defer" | "DEFER">;
   'fetchpriority'?: Reactive<"auto" | "high" | "low">;
   'href'?: Reactive<string>;
   'integrity'?: Reactive<string>;
-  'nomodule'?: Reactive<boolean>;
+  'nomodule'?: Reactive<boolean | null | undefined | "" | "nomodule" | "NOMODULE">;
   'referrerpolicy'?: Reactive<string>;
   'src'?: Reactive<string>;
   'type'?: Reactive<string>;
@@ -1759,19 +1759,19 @@ type SearchAttributes = TagOptions<PropFor<'search'>> & NameSpaceAttributes & Gl
 type SectionAttributes = TagOptions<PropFor<'section'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'section'>>;
 
 type SelectAttributes = {
-  'autocomplete'?: Reactive<string>;
-  'disabled'?: Reactive<boolean>;
+  'autocomplete'?: Reactive<string | boolean | null | undefined>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'form'?: Reactive<string>;
-  'multiple'?: Reactive<boolean>;
+  'multiple'?: Reactive<boolean | null | undefined | "" | "multiple" | "MULTIPLE">;
   'name'?: Reactive<string>;
-  'required'?: Reactive<boolean>;
+  'required'?: Reactive<boolean | null | undefined | "" | "required" | "REQUIRED">;
   'size'?: Reactive<number | `${number}`>;
 } & TagOptions<PropFor<'select'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'select'>>;
 
 type SelectedcontentAttributes = TagOptions<PropFor<'selectedcontent'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'selectedcontent'>>;
 
 type SemanticsAttributes = {
-  'autofocus'?: Reactive<boolean>;
+  'autofocus'?: Reactive<boolean | null | undefined | "" | "autofocus" | "AUTOFOCUS">;
   'class'?: Reactive<string | ClassValue[]>;
   'dir'?: Reactive<"ltr" | "LTR" | "rtl" | "RTL" | "auto" | "AUTO">;
   'displaystyle'?: Reactive<string>;
@@ -1877,11 +1877,11 @@ type TdAttributes = {
 
 type TemplateAttributes = {
   'for'?: Reactive<string>;
-  'shadowrootclonable'?: Reactive<boolean>;
-  'shadowrootcustomelementregistry'?: Reactive<boolean>;
-  'shadowrootdelegatesfocus'?: Reactive<boolean>;
+  'shadowrootclonable'?: Reactive<boolean | null | undefined | "" | "shadowrootclonable" | "SHADOWROOTCLONABLE">;
+  'shadowrootcustomelementregistry'?: Reactive<boolean | null | undefined | "" | "shadowrootcustomelementregistry" | "SHADOWROOTCUSTOMELEMENTREGISTRY">;
+  'shadowrootdelegatesfocus'?: Reactive<boolean | null | undefined | "" | "shadowrootdelegatesfocus" | "SHADOWROOTDELEGATESFOCUS">;
   'shadowrootmode'?: Reactive<"open" | "closed">;
-  'shadowrootserializable'?: Reactive<boolean>;
+  'shadowrootserializable'?: Reactive<boolean | null | undefined | "" | "shadowrootserializable" | "SHADOWROOTSERIALIZABLE">;
   'shadowrootslotassignment'?: Reactive<"named" | "manual">;
 } & TagOptions<PropFor<'template'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'template'>>;
 
@@ -1896,17 +1896,17 @@ type TextAttributes = {
 } & TagOptions<PropFor<'text'>> & SvgPresentationAttributes & SvgConditionalAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'text'>> & SvgGlobalEvents<SvgElementFor<'text'>>;
 
 type TextareaAttributes = {
-  'autocomplete'?: Reactive<string>;
+  'autocomplete'?: Reactive<string | boolean | null | undefined>;
   'cols'?: Reactive<number | `${number}`>;
   'dirname'?: Reactive<string>;
-  'disabled'?: Reactive<boolean>;
+  'disabled'?: Reactive<boolean | null | undefined | "" | "disabled" | "DISABLED">;
   'form'?: Reactive<string>;
   'maxlength'?: Reactive<number | `${number}`>;
   'minlength'?: Reactive<number | `${number}`>;
   'name'?: Reactive<string>;
   'placeholder'?: Reactive<string>;
-  'readonly'?: Reactive<boolean>;
-  'required'?: Reactive<boolean>;
+  'readonly'?: Reactive<boolean | null | undefined | "" | "readonly" | "READONLY">;
+  'required'?: Reactive<boolean | null | undefined | "" | "required" | "REQUIRED">;
   'rows'?: Reactive<number | `${number}`>;
   'wrap'?: Reactive<"soft" | "hard">;
 } & TagOptions<PropFor<'textarea'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'textarea'>>;
@@ -1943,7 +1943,7 @@ type TitleAttributes = TagOptions<ContextualPropFor<'title'>> & SvgPresentationA
 type TrAttributes = TagOptions<PropFor<'tr'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'tr'>>;
 
 type TrackAttributes = {
-  'default'?: Reactive<boolean>;
+  'default'?: Reactive<boolean | null | undefined | "" | "default" | "DEFAULT">;
   'kind'?: Reactive<"subtitles" | "captions" | "descriptions" | "chapters" | "metadata">;
   'label'?: Reactive<string>;
   'src'?: Reactive<string>;
@@ -1975,16 +1975,16 @@ type UseAttributes = {
 type VarAttributes = TagOptions<PropFor<'var'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'var'>>;
 
 type VideoAttributes = {
-  'autoplay'?: Reactive<boolean>;
-  'controls'?: Reactive<boolean>;
-  'crossorigin'?: Reactive<"anonymous" | "use-credentials">;
+  'autoplay'?: Reactive<boolean | null | undefined | "" | "autoplay" | "AUTOPLAY">;
+  'controls'?: Reactive<boolean | null | undefined | "" | "controls" | "CONTROLS">;
+  'crossorigin'?: Reactive<"anonymous" | "use-credentials" | "" | boolean | null | undefined>;
   'height'?: Reactive<number | `${number}`>;
   'loading'?: Reactive<"lazy" | "eager">;
-  'loop'?: Reactive<boolean>;
-  'muted'?: Reactive<boolean>;
-  'playsinline'?: Reactive<boolean>;
+  'loop'?: Reactive<boolean | null | undefined | "" | "loop" | "LOOP">;
+  'muted'?: Reactive<boolean | null | undefined | "" | "muted" | "MUTED">;
+  'playsinline'?: Reactive<boolean | null | undefined | "" | "playsinline" | "PLAYSINLINE">;
   'poster'?: Reactive<string>;
-  'preload'?: Reactive<"none" | "metadata" | "auto">;
+  'preload'?: Reactive<"none" | "metadata" | "auto" | "" | boolean | null | undefined>;
   'src'?: Reactive<string>;
   'width'?: Reactive<number | `${number}`>;
 } & TagOptions<PropFor<'video'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'video'>>;
@@ -1995,6 +1995,67 @@ type ViewAttributes = {
 } & TagOptions<PropFor<'view'>> & SvgPresentationAttributes & NameSpaceAttributes & SvgGlobalAttributes & GlobalEvents<SvgElementFor<'view'>> & SvgGlobalEvents<SvgElementFor<'view'>>;
 
 type WbrAttributes = TagOptions<PropFor<'wbr'>> & NameSpaceAttributes & GlobalAttributes & GlobalEvents<HtmlElementFor<'wbr'>>;
+
+// Parse each literal before checking the ordered WHATWG grammar.
+// This avoids expanding all combinations of optional prefixes and suffixes.
+type HtmlSpace = " " | "\t" | "\n" | "\f" | "\r";
+type AutofillWords<S extends string, Word extends string = "", Words extends string[] = []> =
+  S extends `${infer Char}${infer Rest}`
+    ? Char extends HtmlSpace
+      ? AutofillWords<Rest, "", Word extends "" ? Words : [...Words, Word]>
+      : AutofillWords<Rest, `${Word}${Char}`, Words>
+    : Word extends "" ? Words : [...Words, Word];
+type AddressContext = "shipping" | "billing";
+type ContactContext = "home" | "work" | "mobile" | "fax" | "pager";
+type ContactField = "tel" | "tel-country-code" | "tel-national" | "tel-area-code" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-extension" | "email" | "impp";
+type AutofillGroups = {
+  "Text": ["hidden" | "text" | "search" | "textarea" | "select", "name" | "honorific-prefix" | "given-name" | "additional-name" | "family-name" | "honorific-suffix" | "nickname" | "organization-title" | "organization" | "address-line1" | "address-line2" | "address-line3" | "address-level4" | "address-level3" | "address-level2" | "address-level1" | "country" | "country-name" | "postal-code" | "cc-name" | "cc-given-name" | "cc-additional-name" | "cc-family-name" | "cc-number" | "cc-csc" | "cc-type" | "transaction-currency" | "language" | "sex" | "tel-country-code" | "tel-national" | "tel-area-code" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-extension"];
+  "Username": ["hidden" | "text" | "search" | "email" | "textarea" | "select", "username" | "email"];
+  "Password": ["hidden" | "text" | "search" | "password" | "textarea" | "select", "new-password" | "current-password" | "one-time-code"];
+  "Multiline": ["hidden" | "textarea" | "select", "street-address"];
+  "Month": ["hidden" | "text" | "search" | "month" | "textarea" | "select", "cc-exp"];
+  "Numeric": ["hidden" | "text" | "search" | "number" | "textarea" | "select", "cc-exp-month" | "cc-exp-year" | "transaction-amount" | "bday-day" | "bday-month" | "bday-year"];
+  "Date": ["hidden" | "text" | "search" | "date" | "textarea" | "select", "bday"];
+  "URL": ["hidden" | "text" | "search" | "url" | "textarea" | "select", "url" | "photo" | "impp"];
+  "Tel": ["hidden" | "text" | "search" | "tel" | "textarea" | "select", "tel"];
+};
+type AutofillField<Control> = {
+  [Group in keyof AutofillGroups]: Control extends AutofillGroups[Group][0] ? AutofillGroups[Group][1] : never
+}[keyof AutofillGroups];
+type CredentialSuffix<Control> = Control extends "select" ? [] : ["webauthn"?];
+type AutofillBody<Control> =
+  | [AutofillField<Control>, ...CredentialSuffix<Control>]
+  | [ContactContext, ContactField & AutofillField<Control>, ...CredentialSuffix<Control>];
+type AutofillAddress<Control> = AutofillBody<Control> | [AddressContext, ...AutofillBody<Control>];
+type AutofillTokens<Control> =
+  | AutofillAddress<Control>
+  | [`section-${string}`, ...AutofillAddress<Control>]
+  | (Control extends "hidden" ? never : ["on" | "off"]);
+type AutocompleteControl = "hidden" | "text" | "search" | "tel" | "url" | "email" | "password" | "date" | "month" | "week" | "time" | "datetime-local" | "number" | "range" | "color" | "select" | "textarea";
+type AutocompleteAllowed<Control, Value> = Value extends null | undefined ? true :
+  Control extends AutocompleteControl
+    ? Value extends boolean ? (Control extends "hidden" ? false : true)
+      : Value extends string ? string extends Value ? true
+        : AutofillWords<Lowercase<Value>> extends AutofillTokens<Control> ? true : false
+      : false
+    : false;
+type InputControl<Type> = Type extends undefined ? "text" : Type;
+// Broad strings from forwarded options need runtime validation. Keep checking
+// literals and reject autocomplete when none of the input types support it.
+type CheckAutocompleteValue<Control, Value> =
+  [Extract<Control | Value, ReadonlySignal<unknown>>] extends [never]
+    ? CheckStaticAutocompleteValue<Control, Value>
+    : [Exclude<Control, ReadonlySignal<unknown>>] extends [never]
+      ? unknown
+      : [Extract<Control, ReadonlySignal<unknown>>] extends [never]
+        ? [Extract<Control, AutocompleteControl>] extends [never] ? never : unknown
+        : unknown;
+type CheckStaticAutocompleteValue<Control, Value> = string extends Value
+    ? [Extract<Control, AutocompleteControl>] extends [never] ? never : unknown
+    : false extends AutocompleteAllowed<Control, Value> ? never : unknown;
+type InputOptions<Type, Value> =
+  { type?: Type; autocomplete?: Value }
+  & CheckAutocompleteValue<InputControl<Type>, Value>;
 
 type ColgroupContentItem = ColTag | TemplateTag | LiteralTag | CommentTag | ReadonlySignal<any> | null | undefined | boolean;
 type ColgroupContent = ColgroupContentItem | readonly ColgroupContent[];
@@ -2093,8 +2154,9 @@ type KebabCase<S extends string> = S extends `${infer H}${infer T}` ? H extends 
  * Attribute rules:
  * - camelCase keys convert to kebab-case: `{ dataBsToggle: 'x' }` → `data-bs-toggle="x"`
  * - nested objects flatten to kebab-case: `{ data: { id: '1' } }` → `data-id="1"`
- * - boolean attributes: `{ checked: true }` → `checked`. `{ checked: false }` → omitted
- * - boolean ARIA states and supported HTML enumerated attributes use explicit tokens
+ * - boolean attributes: `true` or `''` renders the bare name. The canonical name (e.g. `'checked'`) renders as a value.
+ *   Use `false`, `null` or `undefined` to omit the attribute.
+ * - Boolean ARIA states and supported HTML enumerated attributes use explicit tokens.
  * - `class` accepts a string or string array: `{ class: ['a', 'b'] }` → `class="a b"`
  *
  * @example
@@ -2448,8 +2510,8 @@ export class Kensington {
   image(content?: Content): ContentTag<SvgElementFor<'image'>>;
   img(attributes?: ImgAttributes): ImgTag;
   img(attributes?: WithLegacyOn<ImgAttributes>): ImgTag;
-  input(attributes?: InputAttributes): VoidTag<HtmlElementFor<'input'>>;
-  input(attributes?: WithLegacyOn<InputAttributes>): VoidTag<HtmlElementFor<'input'>>;
+  input<const Type extends InputAttributes['type'] = 'text', const Value extends InputAttributes['autocomplete'] = undefined>(attributes?: InputAttributes & InputOptions<Type, Value>): VoidTag<HtmlElementFor<'input'>>;
+  input<const Type extends InputAttributes['type'] = 'text', const Value extends InputAttributes['autocomplete'] = undefined>(attributes?: WithLegacyOn<InputAttributes> & InputOptions<Type, Value>): VoidTag<HtmlElementFor<'input'>>;
   ins(attributes: InsAttributes, content?: Content): ContentTag<HtmlElementFor<'ins'>>;
   ins(attributes: WithLegacyOn<InsAttributes>, content?: Content): ContentTag<HtmlElementFor<'ins'>>;
   ins(content?: Content): ContentTag<HtmlElementFor<'ins'>>;
@@ -2667,8 +2729,8 @@ export class Kensington {
   section(attributes: SectionAttributes, content?: Content): ContentTag<HtmlElementFor<'section'>>;
   section(attributes: WithLegacyOn<SectionAttributes>, content?: Content): ContentTag<HtmlElementFor<'section'>>;
   section(content?: Content): ContentTag<HtmlElementFor<'section'>>;
-  select(attributes: SelectAttributes, content?: SelectContent): SelectTag;
-  select(attributes: WithLegacyOn<SelectAttributes>, content?: SelectContent): SelectTag;
+  select<const Value extends SelectAttributes['autocomplete'] = undefined>(attributes: SelectAttributes & { autocomplete?: Value } & CheckAutocompleteValue<"select", Value>, content?: SelectContent): SelectTag;
+  select<const Value extends SelectAttributes['autocomplete'] = undefined>(attributes: WithLegacyOn<SelectAttributes> & { autocomplete?: Value } & CheckAutocompleteValue<"select", Value>, content?: SelectContent): SelectTag;
   select(content?: SelectContent): SelectTag;
   selectedcontent(attributes?: SelectedcontentAttributes): VoidTag<HtmlElementFor<'selectedcontent'>>;
   selectedcontent(attributes?: WithLegacyOn<SelectedcontentAttributes>): VoidTag<HtmlElementFor<'selectedcontent'>>;
@@ -2731,8 +2793,8 @@ export class Kensington {
   text(attributes: TextAttributes, content?: Content): ContentTag<SvgElementFor<'text'>>;
   text(attributes: WithLegacyOn<TextAttributes>, content?: Content): ContentTag<SvgElementFor<'text'>>;
   text(content?: Content): ContentTag<SvgElementFor<'text'>>;
-  textarea(attributes: TextareaAttributes, content?: Content): ContentTag<HtmlElementFor<'textarea'>>;
-  textarea(attributes: WithLegacyOn<TextareaAttributes>, content?: Content): ContentTag<HtmlElementFor<'textarea'>>;
+  textarea<const Value extends TextareaAttributes['autocomplete'] = undefined>(attributes: TextareaAttributes & { autocomplete?: Value } & CheckAutocompleteValue<"textarea", Value>, content?: Content): ContentTag<HtmlElementFor<'textarea'>>;
+  textarea<const Value extends TextareaAttributes['autocomplete'] = undefined>(attributes: WithLegacyOn<TextareaAttributes> & { autocomplete?: Value } & CheckAutocompleteValue<"textarea", Value>, content?: Content): ContentTag<HtmlElementFor<'textarea'>>;
   textarea(content?: Content): ContentTag<HtmlElementFor<'textarea'>>;
   textPath(attributes: TextPathAttributes, content?: Content): ContentTag<SvgElementFor<'textPath'>>;
   textPath(attributes: WithLegacyOn<TextPathAttributes>, content?: Content): ContentTag<SvgElementFor<'textPath'>>;
